@@ -1,0 +1,304 @@
+﻿@using System.Text.Json
+@model List<System.Text.Json.JsonElement>
+
+@{
+    ViewData["Title"] = "Pending Incidents";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-clock-history"></i> Incidents Pending Verification
+    </h1>
+    <p class="text-muted">Review and verify citizen-reported incidents before publishing for bidding</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ========== QUICK ACTIONS ========== -->
+<div class="card card-botho mb-4">
+    <div class="card-header">
+        <i class="bi bi-lightning"></i> Quick Actions
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <a href="/Admin/AllIncidents" class="btn btn-outline-botho w-100">
+                    <i class="bi bi-list-ul"></i> View All Incidents
+                </a>
+            </div>
+            <div class="col-md-4 mb-2">
+                <a href="/Admin/PendingInvoices" class="btn btn-outline-botho w-100">
+                    <i class="bi bi-file-text"></i> Pending Invoices
+                </a>
+            </div>
+            <div class="col-md-4 mb-2">
+                <a href="/Admin/AllIncidents" class="btn btn-outline-botho w-100">
+                    <i class="bi bi-bar-chart"></i> View Rankings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== SUMMARY STATISTICS ========== -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-clock-history display-4" style="color: #ffc107;"></i>
+                <h3 class="mt-2">@(Model?.Count ?? 0)</h3>
+                <p class="text-muted mb-0">Pending Verification</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-person display-4" style="color: #17a2b8;"></i>
+                <h3 class="mt-2" id="reportersCount">0</h3>
+                <p class="text-muted mb-0">Unique Reporters</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-building display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2" id="locationsCount">0</h3>
+                <p class="text-muted mb-0">Unique Locations</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert-botho text-center p-5">
+        <i class="bi bi-check-circle display-1 text-success"></i>
+        <h4 class="mt-3">All Caught Up!</h4>
+        <p class="mb-0">No pending incidents. All incidents have been verified.</p>
+        <div class="mt-3">
+            <a href="/Admin/AllIncidents" class="btn btn-botho">
+                <i class="bi bi-list-ul"></i> View All Incidents
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card card-botho">
+        <div class="card-header">
+            <i class="bi bi-hourglass-split"></i> Awaiting Verification
+            <span class="badge bg-botho-maroon float-end">@(Model?.Count ?? 0) Pending</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="pendingTable">
+                    <thead>
+                        <tr style="background-color: #1A2C3D; color: white;">
+                            <th><i class="bi bi-hash"></i> ID</th>
+                            <th><i class="bi bi-file-text"></i> Title</th>
+                            <th><i class="bi bi-geo-alt"></i> Location</th>
+                            <th><i class="bi bi-person"></i> Reported By</th>
+                            <th><i class="bi bi-calendar3"></i> Date</th>
+                            <th><i class="bi bi-gear"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var incident in Model)
+                        {
+                            var incidentId = incident.GetProperty("id").GetInt32();
+                            var title = incident.GetProperty("title").GetString();
+                            var location = incident.GetProperty("location").GetString();
+                            var reportedDate = incident.GetProperty("reportedAt").GetDateTime();
+
+                            // Safely get citizen name
+                            string citizenName = "Unknown";
+                            if (incident.TryGetProperty("citizen", out var citizenProp) &&
+                            citizenProp.ValueKind != JsonValueKind.Null)
+                            {
+                                if (citizenProp.TryGetProperty("fullName", out var nameProp))
+                                {
+                                    citizenName = nameProp.GetString() ?? "Unknown";
+                                }
+                            }
+
+                            <tr>
+                                <td class="fw-bold">#@incidentId</td>
+                                <td>
+                                    <i class="bi bi-file-text me-1" style="color: #8B1A2B;"></i>
+                                    @title
+                                </td>
+                                <td>
+                                    <i class="bi bi-geo-alt me-1" style="color: #8B1A2B;"></i>
+                                    @location
+                                </td>
+                                <td>
+                                    <i class="bi bi-person me-1"></i>
+                                    @citizenName
+                                </td>
+                                <td>
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    @reportedDate.ToString("yyyy-MM-dd")
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="/Incidents/Details/@incidentId" class="btn btn-outline-botho" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form method="post" action="/Admin/VerifyIncident/@incidentId" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-botho" title="Verify Incident">
+                                                <i class="bi bi-check2-circle"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Calculate statistics
+        @if (Model != null && Model.Any())
+        {
+                var incidents = Model.ToList();
+                var uniqueReporters = incidents.Select(i =>
+                {
+                        try
+                        {
+                                return i.TryGetProperty("citizen", out var c) && c.ValueKind != JsonValueKind.Null
+                                        ? c.GetProperty("fullName").GetString() : null;
+                        }
+                        catch { return null; }
+                }).Where(n => n != null).Distinct().Count();
+
+                var uniqueLocations = incidents.Select(i => i.GetProperty("location").GetString()).Distinct().Count();
+
+                <text>
+                document.getElementById('reportersCount').innerText = @uniqueReporters;
+                document.getElementById('locationsCount').innerText = @uniqueLocations;
+                </text>
+        }
+    </script>
+}

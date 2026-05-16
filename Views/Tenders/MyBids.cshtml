@@ -1,0 +1,319 @@
+﻿@using System.Text.Json
+@model List<System.Text.Json.JsonElement>
+
+@{
+    ViewData["Title"] = "My Bids";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-cash-stack"></i> My Submitted Bids
+    </h1>
+    <p class="text-muted">Track the status of your proposals</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert-botho text-center p-5">
+        <i class="bi bi-inbox display-1 text-muted"></i>
+        <h4 class="mt-3">No Bids Submitted Yet</h4>
+        <p class="mb-0">You haven't submitted any bids yet.</p>
+        <div class="mt-3">
+            <a href="/Contractor/OpenIncidents" class="btn btn-botho">
+                <i class="bi bi-search"></i> Browse Open Incidents
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    // Calculate statistics
+    int totalBids = Model.Count;
+    int approvedCount = 0;
+    int pendingCount = 0;
+    decimal totalAmount = 0;
+
+    foreach (var bid in Model)
+    {
+        if (bid.TryGetProperty("status", out var statusProp))
+        {
+            string status = statusProp.GetString() ?? "";
+            if (status == "Approved") approvedCount++;
+            else if (status != "Rejected") pendingCount++;
+        }
+
+        if (bid.TryGetProperty("totalCost", out var costProp))
+        {
+            totalAmount += costProp.GetDecimal();
+        }
+    }
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-cash-stack display-4" style="color: #8B1A2B;"></i>
+                    <h3 class="mt-2">@totalBids</h3>
+                    <p class="text-muted mb-0">Total Bids</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                    <h3 class="mt-2">@approvedCount</h3>
+                    <p class="text-muted mb-0">Approved</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-clock-history display-4" style="color: #ffc107;"></i>
+                    <h3 class="mt-2">@pendingCount</h3>
+                    <p class="text-muted mb-0">Pending</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-calculator display-4" style="color: #17a2b8;"></i>
+                    <h3 class="mt-2">M @totalAmount.ToString("F2")</h3>
+                    <p class="text-muted mb-0">Total Bid Value</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-botho">
+        <div class="card-header">
+            <i class="bi bi-list-ul"></i> Bid History
+            <span class="badge bg-botho-maroon float-end">@totalBids Bids</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="bidsTable">
+                    <thead>
+                        <tr style="background-color: #1A2C3D; color: white;">
+                            <th><i class="bi bi-exclamation-triangle"></i> Incident</th>
+                            <th><i class="bi bi-cash-stack"></i> Bid Amount</th>
+                            <th><i class="bi bi-calendar-week"></i> Estimated Days</th>
+                            <th><i class="bi bi-calendar3"></i> Submitted</th>
+                            <th><i class="bi bi-tag"></i> Status</th>
+                            <th><i class="bi bi-gear"></i> Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var bid in Model)
+                        {
+                            // Safely get bid properties
+                            string status = "Pending";
+                            decimal bidAmount = 0;
+                            int estimatedDays = 0;
+                            DateTime submittedAt = DateTime.Now;
+                            int incidentId = 0;
+                            string incidentTitle = "Unknown";
+
+                            if (bid.TryGetProperty("status", out var statusProp)) status = statusProp.GetString() ?? "Pending";
+                            if (bid.TryGetProperty("totalCost", out var costProp)) bidAmount = costProp.GetDecimal();
+                            if (bid.TryGetProperty("estimatedDays", out var daysProp)) estimatedDays = daysProp.GetInt32();
+                            if (bid.TryGetProperty("submittedAt", out var dateProp)) submittedAt = dateProp.GetDateTime();
+                            if (bid.TryGetProperty("incidentId", out var idProp)) incidentId = idProp.GetInt32();
+
+                            // Get incident title
+                            if (bid.TryGetProperty("incident", out var incidentProp) && incidentProp.ValueKind != JsonValueKind.Null)
+                            {
+                                if (incidentProp.TryGetProperty("title", out var titleProp))
+                                {
+                                    incidentTitle = titleProp.GetString() ?? "Unknown";
+                                }
+                            }
+
+                            var badgeClass = status switch
+                            {
+                                "Approved" => "bg-success",
+                                "Rejected" => "bg-danger",
+                                _ => "bg-warning"
+                            };
+                            var statusIcon = status switch
+                            {
+                                "Approved" => "bi-check-circle",
+                                "Rejected" => "bi-x-circle",
+                                _ => "bi-clock-history"
+                            };
+
+                            <tr>
+                                <td>
+                                    <i class="bi bi-building me-1" style="color: #8B1A2B;"></i>
+                                    @incidentTitle
+                                </td>
+                                <td class="fw-bold" style="color: #28a745;">M @bidAmount.ToString("F2")</td>
+                                <td><i class="bi bi-calendar-week me-1"></i> @estimatedDays days</td>
+                                <td><i class="bi bi-calendar3 me-1"></i> @submittedAt.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <span class="badge @badgeClass">
+                                        <i class="@statusIcon me-1"></i> @status
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="/Incidents/Details/@incidentId" class="btn btn-sm btn-outline-botho" title="View Incident">
+                                        <i class="bi bi-eye"></i> Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Tips Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> Tips for Winning Bids
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-star-fill display-4" style="color: #ffc107;"></i>
+                            <h6>Maintain High Ratings</h6>
+                            <small class="text-muted">Higher ratings increase your score</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-calculator display-4" style="color: #8B1A2B;"></i>
+                            <h6>Competitive Pricing</h6>
+                            <small class="text-muted">Cost efficiency is 40% of your score</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                            <h6>On-Time Delivery</h6>
+                            <small class="text-muted">Performance history affects your score</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+</style>

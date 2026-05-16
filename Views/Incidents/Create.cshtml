@@ -1,0 +1,314 @@
+﻿@{
+    ViewData["Title"] = "Report Incident";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-megaphone"></i> Report a New Infrastructure Issue
+    </h1>
+    <p class="text-muted">Help improve Lesotho's infrastructure by reporting issues in your community</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-file-text"></i> Incident Report Form
+            </div>
+            <div class="card-body">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        @ViewBag.Error
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <form method="post" action="/Incidents/Create" enctype="multipart/form-data" id="incidentForm">
+                    <div class="form-group mb-3">
+                        <label for="title" class="form-label fw-bold">
+                            <i class="bi bi-file-text"></i> Incident Title
+                        </label>
+                        <input type="text" name="title" id="title" class="form-control" required
+                               placeholder="e.g., Burst Water Pipe, Fallen Power Pole" />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="description" class="form-label fw-bold">
+                            <i class="bi bi-chat-text"></i> Description
+                        </label>
+                        <textarea name="description" id="description" class="form-control" rows="4" required
+                                  placeholder="Provide detailed description..."></textarea>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="location" class="form-label fw-bold">
+                            <i class="bi bi-geo-alt"></i> Location
+                        </label>
+                        <div class="input-group">
+                            <input type="text" name="location" id="location" class="form-control" required
+                                   placeholder="e.g., Maseru near Shoprite" />
+                            <button type="button" class="btn btn-outline-botho" onclick="getCurrentLocation()">
+                                <i class="bi bi-crosshair"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PHOTO UPLOAD -->
+                    <div class="form-group mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-image"></i> Upload Photo <span class="text-danger">*</span>
+                        </label>
+                        <small class="text-muted d-block mb-2">Max file size: 50MB. Supported formats: JPG, PNG, GIF, WEBP, BMP</small>
+
+                        <div class="photo-upload-area" id="photoUploadArea">
+                            <div class="text-center">
+                                <i class="bi bi-cloud-upload display-4 text-muted"></i>
+                                <p>Click or drag image here</p>
+                                <button type="button" class="btn btn-outline-botho mt-2"
+                                        onclick="event.stopPropagation(); document.getElementById('photoFile').click();">
+                                    Browse Files
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="file" name="photoFile" id="photoFile" style="display: none;"
+                               accept="image/jpeg,image/png,image/gif,image/bmp,image/webp" />
+
+                        <div id="photoPreview" class="mt-3" style="display: none;">
+                            <div class="border rounded p-3">
+                                <img id="previewImage" class="img-fluid rounded" style="max-height:200px; width: auto;" />
+                                <p id="fileName" class="mt-2 mb-0 text-muted"></p>
+                                <button type="button" class="btn btn-danger btn-sm mt-2" onclick="removePhoto()">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-botho btn-lg" id="submitBtn">
+                            Submit Incident
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .photo-upload-area {
+        border: 2px dashed #ccc;
+        padding: 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border-radius: 8px;
+    }
+
+        .photo-upload-area:hover {
+            border-color: #8B1A2B;
+            background-color: #f9f5f2;
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+        }
+</style>
+
+@section Scripts {
+    <script>
+        // Get elements
+        const uploadArea = document.getElementById('photoUploadArea');
+        const inputFile = document.getElementById('photoFile');
+        const preview = document.getElementById('photoPreview');
+        const img = document.getElementById('previewImage');
+        const fileName = document.getElementById('fileName');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Making that sure elements exist before adding listeners
+        if (uploadArea && inputFile) {
+            // Clicking on upload area to trigger file selection
+            uploadArea.addEventListener('click', function(e) {
+                // Don't trigger if clicking on the button inside
+                if (e.target.tagName !== 'BUTTON') {
+                    inputFile.click();
+                }
+            });
+
+            // Handle file selection
+            inputFile.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    // Validate file type
+                    if (!file.type.match('image.*')) {
+                        alert('Please select an image file (JPG, PNG, GIF, etc.)');
+                        inputFile.value = '';
+                        return;
+                    }
+
+                    // Validate file size (50MB max)
+                    const maxSize = 50 * 1024 * 1024;
+                    if (file.size > maxSize) {
+                        alert('File is too large! Maximum size is 50MB. Your file is ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+                        inputFile.value = '';
+                        return;
+                    }
+
+                    // Preview the image
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        img.src = event.target.result;
+                        preview.style.display = 'block';
+                        uploadArea.style.display = 'none';
+                        fileName.innerText = file.name + ' (' + (file.size / 1024).toFixed(2) + ' KB)';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#8B1A2B';
+                uploadArea.style.backgroundColor = '#f9f5f2';
+            });
+
+            uploadArea.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#ccc';
+                uploadArea.style.backgroundColor = 'transparent';
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#ccc';
+                uploadArea.style.backgroundColor = 'transparent';
+
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    if (!file.type.match('image.*')) {
+                        alert('Please drop an image file');
+                        return;
+                    }
+
+                    const maxSize = 50 * 1024 * 1024;
+                    if (file.size > maxSize) {
+                        alert('File is too large! Maximum size is 50MB');
+                        return;
+                    }
+
+                    // Set the file to input and trigger preview
+                    inputFile.files = e.dataTransfer.files;
+
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        img.src = event.target.result;
+                        preview.style.display = 'block';
+                        uploadArea.style.display = 'none';
+                        fileName.innerText = file.name + ' (' + (file.size / 1024).toFixed(2) + ' KB)';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // Remove photo function
+        function removePhoto() {
+            inputFile.value = '';
+            preview.style.display = 'none';
+            uploadArea.style.display = 'block';
+            img.src = '';
+            fileName.innerText = '';
+        }
+
+        // Get current location
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                const btn = event.target.closest('button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Getting location...';
+                btn.disabled = true;
+
+                navigator.geolocation.getCurrentPosition(
+                    function(pos) {
+                        document.getElementById('location').value = 'Lat: ' + pos.coords.latitude.toFixed(6) + ', Lng: ' + pos.coords.longitude.toFixed(6);
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    },
+                    function(error) {
+                        let errorMessage = 'Unable to get location. ';
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMessage += 'Please allow location access.';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMessage += 'Location information unavailable.';
+                                break;
+                            case error.TIMEOUT:
+                                errorMessage += 'Location request timed out.';
+                                break;
+                        }
+                        alert(errorMessage);
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by this browser');
+            }
+        }
+
+        // Form validation before submit
+        document.getElementById('incidentForm').addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('photoFile');
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const location = document.getElementById('location').value.trim();
+
+            if (!title) {
+                e.preventDefault();
+                alert('Please enter an incident title');
+                return false;
+            }
+
+            if (!description) {
+                e.preventDefault();
+                alert('Please enter a description');
+                return false;
+            }
+
+            if (!location) {
+                e.preventDefault();
+                alert('Please enter a location');
+                return false;
+            }
+
+            if (!fileInput.files.length) {
+                e.preventDefault();
+                alert('Please upload a photo of the incident');
+                return false;
+            }
+
+            // Double check file size before submit (50MB)
+            const file = fileInput.files[0];
+            const maxSize = 50 * 1024 * 1024;
+            if (file && file.size > maxSize) {
+                e.preventDefault();
+                alert('File is too large! Maximum size is 50MB. Your file is ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+                return false;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+        });
+    </script>
+}

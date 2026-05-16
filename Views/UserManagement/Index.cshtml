@@ -1,0 +1,439 @@
+﻿@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-people"></i> User Management
+    </h1>
+    <p class="text-muted">Manage system users - Citizens, Contractors, Admins, and Auditors</p>
+</div>
+
+<!-- STATISTICS CARDS -->
+<div class="row mb-4" id="statsContainer" style="display: none;">
+    <div class="col-md-3 mb-3">
+        <div class="card text-center border-0 shadow-sm" style="border-left: 4px solid #8B1A2B; border-radius: 12px;">
+            <div class="card-body">
+                <i class="bi bi-people-fill fs-1" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2 mb-0" id="totalUsers">0</h3>
+                <p class="text-muted mb-0">Total Users</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-center border-0 shadow-sm" style="border-left: 4px solid #17a2b8; border-radius: 12px;">
+            <div class="card-body">
+                <i class="bi bi-person-badge fs-1" style="color: #17a2b8;"></i>
+                <h3 class="mt-2 mb-0" id="citizenCount">0</h3>
+                <p class="text-muted mb-0">Citizens</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-center border-0 shadow-sm" style="border-left: 4px solid #8B1A2B; border-radius: 12px;">
+            <div class="card-body">
+                <i class="bi bi-briefcase-fill fs-1" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2 mb-0" id="contractorCount">0</h3>
+                <p class="text-muted mb-0">Contractors</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-center border-0 shadow-sm" style="border-left: 4px solid #28a745; border-radius: 12px;">
+            <div class="card-body">
+                <i class="bi bi-clipboard-check-fill fs-1" style="color: #28a745;"></i>
+                <h3 class="mt-2 mb-0" id="auditorCount">0</h3>
+                <p class="text-muted mb-0">Auditors</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card text-center border-0 shadow-sm" style="border-left: 4px solid #dc3545; border-radius: 12px;">
+            <div class="card-body">
+                <i class="bi bi-shield-lock-fill fs-1" style="color: #dc3545;"></i>
+                <h3 class="mt-2 mb-0" id="adminCount">0</h3>
+                <p class="text-muted mb-0">Admins</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTERS SECTION -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body py-2">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="fw-bold"><i class="bi bi-funnel"></i> Filter by Role:</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary active-filter" data-role="all">All</button>
+                        <button type="button" class="btn btn-outline-secondary" data-role="Admin">Admin</button>
+                        <button type="button" class="btn btn-outline-secondary" data-role="Contractor">Contractor</button>
+                        <button type="button" class="btn btn-outline-secondary" data-role="Auditor">Auditor</button>
+                        <button type="button" class="btn btn-outline-secondary" data-role="Citizen">Citizen</button>
+                    </div>
+                    <span id="filterCount" class="badge bg-secondary">0 users</span>
+                    <button id="clearFilterBtn" class="btn btn-sm btn-link" style="display: none;">Clear Filter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <a href="/UserManagement/Create" class="btn btn-botho">
+            <i class="bi bi-person-plus"></i> Add New User
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-list-ul"></i> All System Users
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Created At</th>
+                                <th>Rating</th>
+                                <th>On-Time %</th>
+                                <th style="min-width: 110px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    <i class="bi bi-hourglass-split"></i> Loading users...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-trash"></i> Confirm Delete
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="deleteModalBody">
+                Are you sure you want to delete this user?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Modal -->
+<div class="modal fade" id="errorModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #dc3545; color: white;">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill"></i> Error</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="errorMessage">
+                Failed to delete user.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .action-btn-group {
+        display: inline-flex;
+        gap: 4px;
+        flex-wrap: nowrap;
+    }
+
+    .action-btn {
+        margin: 0;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .badge-citizen {
+        background-color: #17a2b8;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-contractor {
+        background-color: #8B1A2B;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-admin {
+        background-color: #dc3545;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-auditor {
+        background-color: #28a745;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .table th {
+        background-color: #1A2C3D;
+        color: white;
+        font-weight: 600;
+        padding: 0.75rem;
+    }
+
+    .table td {
+        padding: 0.75rem;
+        vertical-align: middle;
+    }
+
+    .active-filter {
+        background-color: #8B1A2B !important;
+        color: white !important;
+        border-color: #8B1A2B !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        let deleteUserId = null;
+        let currentFilter = "all";
+        let allUsers = [];
+
+        // Function to update statistics cards
+        function updateStatistics() {
+            const total = allUsers.length;
+            const citizens = allUsers.filter(u => u.role === 'Citizen').length;
+            const contractors = allUsers.filter(u => u.role === 'Contractor').length;
+            const auditors = allUsers.filter(u => u.role === 'Auditor').length;
+            const admins = allUsers.filter(u => u.role === 'Admin').length;
+
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('citizenCount').textContent = citizens;
+            document.getElementById('contractorCount').textContent = contractors;
+            document.getElementById('auditorCount').textContent = auditors;
+            document.getElementById('adminCount').textContent = admins;
+
+            // Show stats container after data is loaded
+            document.getElementById('statsContainer').style.display = 'flex';
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/ApiProxy/users');
+                if (response.ok) {
+                    allUsers = await response.json();
+                    updateStatistics(); // Update stats after loading users
+                    renderUsers();
+                } else {
+                    document.getElementById('usersTable').innerHTML = '<tr><td colspan="8" class="text-center text-danger">Failed to load users</td></tr>';
+                }
+            } catch (error) {
+                document.getElementById('usersTable').innerHTML = '<tr><td colspan="8" class="text-center text-muted">Unable to load users</td></tr>';
+            }
+        }
+
+        function renderUsers() {
+            let filteredUsers = currentFilter === "all" ? allUsers : allUsers.filter(u => u.role === currentFilter);
+            const table = document.getElementById('usersTable');
+            const filterCount = document.getElementById('filterCount');
+            const clearBtn = document.getElementById('clearFilterBtn');
+
+            filterCount.textContent = filteredUsers.length + ' users';
+            clearBtn.style.display = currentFilter !== 'all' ? 'inline-block' : 'none';
+
+            if (filteredUsers.length === 0) {
+                table.innerHTML = '<tr><td colspan="8" class="text-center text-muted"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No users found</td></tr>';
+                return;
+            }
+
+            let html = '';
+            for (const user of filteredUsers) {
+                let roleBadgeClass = 'badge-citizen';
+                if (user.role === 'Contractor') roleBadgeClass = 'badge-contractor';
+                else if (user.role === 'Admin') roleBadgeClass = 'badge-admin';
+                else if (user.role === 'Auditor') roleBadgeClass = 'badge-auditor';
+
+                let ratingDisplay = user.role === 'Contractor' ? (user.averageRating || 0).toFixed(1) : '-';
+                let onTimeDisplay = user.role === 'Contractor' ? ((user.onTimePercentage || 0) * 100).toFixed(0) + '%' : '-';
+
+                html += '<tr>';
+                html += '<td><small>' + escapeHtml(user.id.substring(0, 8)) + '...</small></td>';
+                html += '<td><strong>' + escapeHtml(user.fullName) + '</strong></td>';
+                html += '<td>' + escapeHtml(user.email) + '</td>';
+                html += '<td><span class="' + roleBadgeClass + '">' + escapeHtml(user.role) + '</span></td>';
+                html += '<td>' + formatDate(user.createdAt) + '</td>';
+                html += '<td>' + ratingDisplay + '</td>';
+                html += '<td>' + onTimeDisplay + '</td>';
+                html += '<td><div class="action-btn-group">';
+                html += '<a href="/UserManagement/Details/' + user.id + '" class="btn btn-sm btn-info action-btn" title="View"><i class="bi bi-eye"></i></a>';
+                html += '<a href="/UserManagement/Edit/' + user.id + '" class="btn btn-sm btn-warning action-btn" title="Edit"><i class="bi bi-pencil"></i></a>';
+                html += '<button onclick="showDeleteModal(\'' + user.id + '\', \'' + escapeHtml(user.fullName) + '\', ' + user.hasRelatedRecords + ')" class="btn btn-sm btn-danger action-btn" title="Delete"><i class="bi bi-trash"></i></button>';
+                html += '</div></td>';
+                html += '</tr>';
+            }
+            table.innerHTML = html;
+        }
+
+        window.showDeleteModal = function(userId, userName, hasRelatedRecords) {
+            deleteUserId = userId;
+            const modalBody = document.getElementById('deleteModalBody');
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+            if (hasRelatedRecords) {
+                modalBody.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Cannot delete user "' + escapeHtml(userName) + '"</strong><br>This user has associated records in the system.</div>';
+                confirmBtn.disabled = true;
+            } else {
+                modalBody.innerHTML = '<p>Are you sure you want to delete user <strong>"' + escapeHtml(userName) + '"</strong>?</p><p class="text-danger"><small>This action cannot be undone.</small></p>';
+                confirmBtn.disabled = false;
+            }
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        };
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
+            if (!deleteUserId) return;
+
+            const confirmBtn = this;
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Deleting...';
+
+            try {
+                const response = await fetch('/api/ApiProxy/users/' + deleteUserId, { method: 'DELETE' });
+                bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+
+                if (response.ok) {
+                    await loadUsers();
+                } else {
+                    const error = await response.json();
+                    document.getElementById('errorMessage').innerHTML = error.error || error.message || 'Failed to delete user';
+                    new bootstrap.Modal(document.getElementById('errorModal')).show();
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                new bootstrap.Modal(document.getElementById('errorModal')).show();
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = 'Delete';
+                deleteUserId = null;
+            }
+        });
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            return new Date(dateString).toLocaleDateString();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.querySelectorAll('[data-role]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentFilter = this.getAttribute('data-role');
+                document.querySelectorAll('[data-role]').forEach(b => b.classList.remove('active-filter'));
+                this.classList.add('active-filter');
+                renderUsers();
+            });
+        });
+
+        document.getElementById('clearFilterBtn').addEventListener('click', function() {
+            currentFilter = 'all';
+            document.querySelectorAll('[data-role]').forEach(btn => {
+                btn.classList.remove('active-filter');
+                if (btn.getAttribute('data-role') === 'all') btn.classList.add('active-filter');
+            });
+            renderUsers();
+        });
+
+        loadUsers();
+    </script>
+}

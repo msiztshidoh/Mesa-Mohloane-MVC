@@ -1,0 +1,344 @@
+﻿@{
+    ViewData["Title"] = "Add New User";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-person-plus"></i> Add New User
+    </h1>
+    <p class="text-muted">Create a new system user with a specific role</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-person-badge"></i> User Information
+            </div>
+            <div class="card-body">
+                <form id="createUserForm">
+                    <!-- Row 1: Full Name and Email on same line -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="fullName" class="form-label fw-bold">
+                                <i class="bi bi-person"></i> Full Name
+                            </label>
+                            <input type="text" name="fullName" id="fullName" class="form-control" required
+                                   placeholder="Enter full name" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label fw-bold">
+                                <i class="bi bi-envelope"></i> Email Address
+                            </label>
+                            <input type="email" name="email" id="email" class="form-control" required
+                                   placeholder="user@example.com" />
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Password and Confirm Password on same line -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label fw-bold">
+                                <i class="bi bi-key"></i> Password
+                            </label>
+                            <input type="password" name="password" id="password" class="form-control" required
+                                   placeholder="Minimum 6 characters" />
+                            <small class="text-muted">Password must be at least 6 characters</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirmPassword" class="form-label fw-bold">
+                                <i class="bi bi-check-circle"></i> Confirm Password
+                            </label>
+                            <input type="password" name="confirmPassword" id="confirmPassword" class="form-control" required
+                                   placeholder="Re-enter password" />
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Role Selection - Full width on its own line -->
+                    <div class="mb-3">
+                        <label for="role" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> User Role
+                        </label>
+                        <select name="role" id="role" class="form-select" required>
+                            <option value="">-- Select Role --</option>
+                            <option value="Citizen">Citizen</option>
+                            <option value="Contractor">Contractor</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Auditor">Auditor</option>
+                        </select>
+                        <small class="text-muted" id="roleDescription"></small>
+                    </div>
+
+                    <!-- Role Info Cards -->
+                    <div class="row mb-4" id="roleInfo">
+                        <div class="col-md-6 mb-2">
+                            <div class="p-2 border rounded role-info" data-role="Citizen" style="cursor: pointer;">
+                                <i class="bi bi-person text-info"></i>
+                                <strong>Citizen</strong>
+                                <small class="d-block text-muted">Can report incidents and rate contractors</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="p-2 border rounded role-info" data-role="Contractor" style="cursor: pointer;">
+                                <i class="bi bi-tools text-maroon"></i>
+                                <strong>Contractor</strong>
+                                <small class="d-block text-muted">Can bid on incidents and submit invoices</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="p-2 border rounded role-info" data-role="Admin" style="cursor: pointer;">
+                                <i class="bi bi-shield-lock text-danger"></i>
+                                <strong>Admin</strong>
+                                <small class="d-block text-muted">Full system access, manages incidents and payments</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="p-2 border rounded role-info" data-role="Auditor" style="cursor: pointer;">
+                                <i class="bi bi-eye text-success"></i>
+                                <strong>Auditor</strong>
+                                <small class="d-block text-muted">Monitors system activities and flagged invoices</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-botho btn-lg" id="submitBtn">
+                            <i class="bi bi-save"></i> Create User
+                        </button>
+                        <a href="/UserManagement" class="btn btn-outline-botho">
+                            <i class="bi bi-arrow-left"></i> Back to User List
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px;">
+            <div class="modal-header" style="background-color: #28a745; color: white; border: none;">
+                <h5 class="modal-title"><i class="bi bi-check-circle-fill"></i> Success!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                User created successfully!
+            </div>
+            <div class="modal-footer" style="border: none;">
+                <a href="/UserManagement" class="btn btn-botho">Back to User List</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Modal -->
+<div class="modal fade" id="errorModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px;">
+            <div class="modal-header" style="background-color: #dc3545; color: white; border: none;">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill"></i> Error</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="errorMessage">
+                Failed to create user.
+            </div>
+            <div class="modal-footer" style="border: none;">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #8B1A2B;
+        box-shadow: 0 0 0 0.25rem rgba(139,26,43,0.25);
+    }
+
+    .role-info {
+        transition: all 0.2s ease;
+    }
+
+        .role-info:hover {
+            background-color: #f9f5f2;
+            border-color: #8B1A2B !important;
+        }
+
+    .text-maroon {
+        color: #8B1A2B;
+    }
+
+    /* Responsive - stack on mobile */
+    @@media (max-width: 768px) {
+        .row > .col-md-6 {
+            margin-bottom: 1rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Role info click handler
+        document.querySelectorAll('.role-info').forEach(function(element) {
+            element.addEventListener('click', function() {
+                const role = this.getAttribute('data-role');
+                document.getElementById('role').value = role;
+
+                // Highlight selected role
+                document.querySelectorAll('.role-info').forEach(function(el) {
+                    el.style.backgroundColor = '';
+                    el.style.borderColor = '#dee2e6';
+                });
+                this.style.backgroundColor = '#f9f5f2';
+                this.style.borderColor = '#8B1A2B';
+            });
+        });
+
+        // Handle form submission with AJAX
+        document.getElementById('createUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const role = document.getElementById('role').value;
+            const submitBtn = document.getElementById('submitBtn');
+
+            // Validation
+            if (!fullName || !email || !password || !confirmPassword || !role) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                alert('Passwords do not match');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('Password must be at least 6 characters');
+                return;
+            }
+
+            // Prepare data for API
+            const createData = {
+                fullName: fullName,
+                email: email,
+                password: password,
+                role: role
+            };
+
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating user...';
+
+            try {
+                // Send POST request to your API endpoint
+                const response = await fetch('/api/ApiProxy/users', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(createData)
+                });
+
+                if (response.ok) {
+                    // Show success modal
+                    const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+                    successModal.show();
+
+                    // Reset form
+                    document.getElementById('createUserForm').reset();
+                } else {
+                    const error = await response.json();
+                    document.getElementById('errorMessage').textContent = error.error || 'Failed to create user';
+                    const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+                    errorModal.show();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+                errorModal.show();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-save"></i> Create User';
+            }
+        });
+    </script>
+}

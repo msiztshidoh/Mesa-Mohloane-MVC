@@ -1,0 +1,324 @@
+﻿@{
+    ViewData["Title"] = "Edit User";
+    var userId = ViewBag.UserId;
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-pencil-square"></i> Edit User
+    </h1>
+    <p class="text-muted">Update user information - leave fields blank to keep current values</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-person-gear"></i> Edit User Information
+            </div>
+            <div class="card-body">
+                <div id="loadingIndicator" class="text-center py-5">
+                    <i class="bi bi-hourglass-split fs-1"></i>
+                    <p class="mt-2">Loading user data...</p>
+                </div>
+
+                <div id="userForm" style="display: none;">
+                    <div class="alert alert-info mb-4">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <small>Leave fields blank if you don't want to change them. Only filled fields will be updated.</small>
+                    </div>
+
+                    <form id="editUserForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="fullName" class="form-label fw-bold">
+                                    <i class="bi bi-person"></i> Full Name
+                                </label>
+                                <input type="text" name="fullName" id="fullName" class="form-control"
+                                       placeholder="Enter new full name (leave blank to keep current)" />
+                                <small class="text-muted">Current: <span id="currentFullName" class="fw-bold"></span></small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label fw-bold">
+                                    <i class="bi bi-envelope"></i> Email Address
+                                </label>
+                                <input type="email" name="email" id="email" class="form-control"
+                                       placeholder="Enter new email (leave blank to keep current)" />
+                                <small class="text-muted">Current: <span id="currentEmail" class="fw-bold"></span></small>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="password" class="form-label fw-bold">
+                                    <i class="bi bi-key"></i> New Password
+                                </label>
+                                <input type="password" name="password" id="password" class="form-control"
+                                       placeholder="Enter new password (leave blank to keep current)" />
+                                <small class="text-muted">Minimum 6 characters. Leave empty to keep current password</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="confirmPassword" class="form-label fw-bold">
+                                    <i class="bi bi-check-circle"></i> Confirm New Password
+                                </label>
+                                <input type="password" name="confirmPassword" id="confirmPassword" class="form-control"
+                                       placeholder="Re-enter new password" />
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="role" class="form-label fw-bold">
+                                <i class="bi bi-tag"></i> User Role
+                            </label>
+                            <select name="role" id="role" class="form-select">
+                                <option value="">-- Keep Current Role --</option>
+                                <option value="Citizen">Citizen</option>
+                                <option value="Contractor">Contractor</option>
+                                <option value="Admin">Admin</option>
+                                <option value="Auditor">Auditor</option>
+                            </select>
+                            <small class="text-muted">Current: <span id="currentRole" class="fw-bold"></span>. Select only if you want to change the role</small>
+                        </div>
+
+                        <div class="alert alert-warning mb-4">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> Changing a user's role will affect their permissions immediately.
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-botho btn-lg" id="submitBtn">
+                                <i class="bi bi-save"></i> Save Changes
+                            </button>
+                            <a href="/UserManagement" class="btn btn-outline-botho">
+                                <i class="bi bi-arrow-left"></i> Back to User List
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px;">
+            <div class="modal-header" style="background-color: #28a745; color: white; border: none;">
+                <h5 class="modal-title"><i class="bi bi-check-circle-fill"></i> Success!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                User updated successfully!
+            </div>
+            <div class="modal-footer" style="border: none;">
+                <a href="/UserManagement" class="btn btn-botho">Back to User List</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="errorModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px;">
+            <div class="modal-header" style="background-color: #dc3545; color: white; border: none;">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill"></i> Error</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="errorMessage">
+                Failed to update user.
+            </div>
+            <div class="modal-footer" style="border: none;">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #8B1A2B;
+        box-shadow: 0 0 0 0.25rem rgba(139,26,43,0.25);
+    }
+
+    @@media (max-width: 768px) {
+        .row > .col-md-6 {
+            margin-bottom: 1rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        const userId = '@userId';
+
+        async function loadUserData() {
+            try {
+                const response = await fetch('/api/ApiProxy/users/' + userId);
+                if (response.ok) {
+                    const user = await response.json();
+                    displayCurrentUserData(user);
+                } else {
+                    showError('User not found');
+                }
+            } catch (error) {
+                showError('Unable to load user data');
+            }
+        }
+
+        function displayCurrentUserData(user) {
+            document.getElementById('currentFullName').textContent = user.fullName;
+            document.getElementById('currentEmail').textContent = user.email;
+            document.getElementById('currentRole').textContent = user.role;
+            document.getElementById('fullName').placeholder = user.fullName;
+            document.getElementById('email').placeholder = user.email;
+            document.getElementById('loadingIndicator').style.display = 'none';
+            document.getElementById('userForm').style.display = 'block';
+        }
+
+        function showError(message) {
+            document.getElementById('loadingIndicator').innerHTML = `
+                <i class="bi bi-exclamation-triangle-fill fs-1 text-danger"></i>
+                <p class="mt-2 text-danger">${message}</p>
+                <a href="/UserManagement" class="btn btn-botho mt-3">Back to User List</a>
+            `;
+        }
+
+        document.getElementById('editUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (password !== '') {
+                if (password !== confirmPassword) {
+                    alert('Passwords do not match');
+                    return;
+                }
+                if (password.length < 6) {
+                    alert('Password must be at least 6 characters');
+                    return;
+                }
+            }
+
+            const updateData = {};
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const role = document.getElementById('role').value;
+
+            if (fullName !== '') updateData.fullName = fullName;
+            if (email !== '') updateData.email = email;
+            if (password !== '') updateData.password = password;
+            if (role !== '') updateData.role = role;
+
+            if (Object.keys(updateData).length === 0) {
+                alert('No changes to save');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving changes...';
+
+            try {
+                const response = await fetch('/api/ApiProxy/users/' + userId, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updateData)
+                });
+
+                if (response.ok) {
+                    new bootstrap.Modal(document.getElementById('successModal')).show();
+                } else {
+                    const error = await response.json();
+                    document.getElementById('errorMessage').textContent = error.error || 'Failed to update user';
+                    new bootstrap.Modal(document.getElementById('errorModal')).show();
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                new bootstrap.Modal(document.getElementById('errorModal')).show();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-save"></i> Save Changes';
+            }
+        });
+
+        document.getElementById('password').addEventListener('input', function() {
+            if (this.value === '') {
+                document.getElementById('confirmPassword').value = '';
+            }
+        });
+
+        loadUserData();
+    </script>
+}

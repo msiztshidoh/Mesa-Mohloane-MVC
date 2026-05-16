@@ -1,0 +1,282 @@
+﻿@model List<_2230673Mesa_Mohloane_MVC.Models.Rating>
+
+@{
+    ViewData["Title"] = "My Ratings";
+    var contractorName = ViewBag.ContractorName;
+    var averageRating = ViewBag.AverageRating;
+    var totalRatings = ViewBag.TotalRatings;
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-star-fill"></i> My Ratings & Reviews
+    </h1>
+    <p class="text-muted">See what citizens are saying about your work</p>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-star-fill display-1" style="color: #ffc107;"></i>
+                <h2 class="display-2 fw-bold mt-2" style="color: #8B1A2B;">@averageRating.ToString("F1")</h2>
+                <p class="text-muted mb-0">Average Rating</p>
+                <div class="mt-2">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        if (i <= (int)Math.Round(averageRating))
+                        {
+                            <i class="bi bi-star-fill text-warning fs-4"></i>
+                        }
+                        else
+                        {
+                            <i class="bi bi-star text-muted fs-4"></i>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-people-fill display-1" style="color: #28a745;"></i>
+                <h2 class="display-2 fw-bold mt-2" style="color: #28a745;">@totalRatings</h2>
+                <p class="text-muted mb-0">Total Ratings Received</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-graph-up display-1" style="color: #17a2b8;"></i>
+                <h2 class="display-2 fw-bold mt-2" style="color: #17a2b8;">@((averageRating / 5 * 100).ToString("F0"))%</h2>
+                <p class="text-muted mb-0">Satisfaction Score</p>
+                <div class="progress mt-2" style="height: 8px;">
+                    <div class="progress-bar" role="progressbar" style="width: @((averageRating / 5 * 100).ToString("F0"))%; background-color: #17a2b8;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rating Distribution -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Rating Distribution
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 offset-md-3">
+                        @for (int star = 5; star >= 1; star--)
+                        {
+                            var starCount = Model?.Count(r => r.Stars == star) ?? 0;
+                            var percentage = totalRatings > 0 ? (starCount * 100 / totalRatings) : 0;
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="me-2" style="width: 60px;">
+                                    @for (int i = 1; i <= star; i++)
+                                    {
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    }
+                                </div>
+                                <div class="flex-grow-1 me-2">
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" role="progressbar" style="width: @percentage%; background-color: #ffc107;"></div>
+                                    </div>
+                                </div>
+                                <div style="width: 50px;">
+                                    <small class="text-muted">@percentage%</small>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert-botho text-center p-5">
+        <i class="bi bi-star display-1 text-muted"></i>
+        <h4 class="mt-3">No Ratings Yet</h4>
+        <p class="mb-0">You haven't received any ratings yet. Complete more projects to get feedback from citizens!</p>
+        <div class="mt-3">
+            <a href="/Contractor/OpenIncidents" class="btn btn-botho">
+                <i class="bi bi-search"></i> Browse Open Incidents
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card card-botho">
+        <div class="card-header">
+            <i class="bi bi-chat-text"></i> Customer Reviews
+            <span class="badge bg-botho-maroon float-end">@totalRatings Reviews</span>
+        </div>
+        <div class="card-body">
+            @foreach (var rating in Model)
+            {
+                <div class="review-item border-bottom mb-3 pb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="reviewer-info">
+                            <i class="bi bi-person-circle me-1" style="color: #8B1A2B;"></i>
+                            <strong>@rating.Citizen?.FullName ?? "Anonymous"</strong>
+                        </div>
+                        <div class="rating-stars">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= rating.Stars)
+                                {
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-muted"></i>
+                                }
+                            }
+                        </div>
+                    </div>
+                    <div class="review-comment">
+                        <p class="mb-2">@rating.Comment</p>
+                    </div>
+                    <div class="review-meta">
+                        <small class="text-muted">
+                            <i class="bi bi-calendar3 me-1"></i>
+                            @rating.RatedAt.ToString("MMMM dd, yyyy")
+                        </small>
+                        <span class="mx-2">|</span>
+                        <small class="text-muted">
+                            <i class="bi bi-building me-1"></i>
+                            @rating.Incident?.Title
+                        </small>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Tips Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> How to Improve Your Rating
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                            <h6>Complete on Time</h6>
+                            <small class="text-muted">Deliver projects within the estimated timeline</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-chat-text display-4" style="color: #8B1A2B;"></i>
+                            <h6>Communicate Well</h6>
+                            <small class="text-muted">Keep citizens updated on progress</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="bi bi-trophy display-4" style="color: #ffc107;"></i>
+                            <h6>Quality Work</h6>
+                            <small class="text-muted">Deliver high-quality infrastructure solutions</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+
+    .review-item {
+        transition: all 0.2s ease;
+    }
+
+        .review-item:hover {
+            background-color: #f9f5f2;
+            padding-left: 10px;
+            border-radius: 8px;
+        }
+
+    .progress {
+        border-radius: 10px;
+        background-color: #e9ecef;
+    }
+</style>

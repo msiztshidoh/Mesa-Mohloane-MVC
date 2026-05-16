@@ -1,0 +1,492 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Mesa-Mohloane</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Mesa-Mohloane Styles -->
+    <style>
+        :root {
+            --botho-maroon: #8B1A2B;
+            --botho-maroon-light: #A6192E;
+            --botho-dark-blue: #1A2C3D;
+            --botho-grey-light: #F8F9FA;
+            --botho-white: #FFFFFF;
+            --botho-text-dark: #333333;
+            --botho-success: #28a745;
+            --botho-warning: #ffc107;
+            --botho-danger: #dc3545;
+            --botho-info: #17a2b8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--botho-grey-light);
+            color: var(--botho-text-dark);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .navbar-botho {
+            background-color: var(--botho-maroon) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 0.75rem 1rem;
+        }
+
+            .navbar-botho .navbar-brand {
+                color: white;
+                font-weight: 700;
+                font-size: 1.5rem;
+                letter-spacing: -0.5px;
+            }
+
+                .navbar-botho .navbar-brand i {
+                    margin-right: 8px;
+                    font-size: 1.75rem;
+                    vertical-align: middle;
+                }
+
+            .navbar-botho .navbar-nav .nav-link {
+                color: rgba(255,255,255,0.9);
+                font-weight: 500;
+                padding: 0.5rem 1rem;
+                border-radius: 6px;
+            }
+
+                .navbar-botho .navbar-nav .nav-link:hover {
+                    background-color: var(--botho-maroon-light);
+                    color: white;
+                }
+
+                .navbar-botho .navbar-nav .nav-link i {
+                    margin-right: 6px;
+                }
+
+        .user-info {
+            background-color: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 0.25rem 1rem;
+            margin-right: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-logout {
+            background-color: transparent;
+            border: 1px solid rgba(255,255,255,0.5);
+            color: white;
+            padding: 0.25rem 1rem;
+            border-radius: 20px;
+        }
+
+            .btn-logout:hover {
+                background-color: rgba(255,255,255,0.2);
+                border-color: white;
+            }
+
+        .main-content {
+            background-color: var(--botho-white);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            padding: 2rem;
+            margin: 2rem auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        .footer-botho {
+            background-color: var(--botho-dark-blue);
+            color: white;
+            padding: 1.5rem 0;
+            margin-top: auto;
+            border-top: 4px solid var(--botho-maroon);
+        }
+
+            .footer-botho a {
+                color: rgba(255,255,255,0.8);
+                text-decoration: none;
+            }
+
+                .footer-botho a:hover {
+                    color: white;
+                    text-decoration: underline;
+                }
+
+        .btn-botho {
+            background-color: var(--botho-maroon);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+            .btn-botho:hover {
+                background-color: var(--botho-maroon-light);
+                color: white;
+            }
+
+        .btn-outline-botho {
+            background-color: transparent;
+            color: var(--botho-maroon);
+            border: 2px solid var(--botho-maroon);
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+            .btn-outline-botho:hover {
+                background-color: var(--botho-maroon);
+                color: white;
+            }
+
+        .card-botho {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+            border-bottom: 4px solid var(--botho-maroon);
+            background: white;
+        }
+
+            .card-botho .card-header {
+                background-color: var(--botho-maroon);
+                color: white;
+                font-weight: 600;
+                border-bottom: none;
+                padding: 1rem;
+            }
+
+                .card-botho .card-header i {
+                    margin-right: 8px;
+                }
+
+        .alert-botho {
+            background-color: #d4edda;
+            border-left: 6px solid var(--botho-maroon);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-botho {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+            .table-botho thead {
+                background-color: var(--botho-dark-blue);
+                color: white;
+            }
+
+            .table-botho th {
+                font-weight: 600;
+                padding: 1rem;
+                border-bottom: none;
+            }
+
+            .table-botho td {
+                padding: 1rem;
+                vertical-align: middle;
+            }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--botho-maroon);
+            box-shadow: 0 0 0 0.25rem rgba(139,26,43,0.25);
+        }
+
+        .page-header {
+            border-bottom: 3px solid var(--botho-maroon);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .page-header h1, .page-header h2 {
+                color: var(--botho-dark-blue);
+                font-weight: 700;
+                margin-bottom: 0;
+            }
+
+            .page-header i {
+                color: var(--botho-maroon);
+                margin-right: 8px;
+            }
+
+        .badge-status {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.75rem;
+        }
+
+        .badge-reported {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .badge-verified {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .badge-published {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .badge-assigned {
+            background-color: #ffc107;
+            color: #333;
+        }
+
+        .badge-inprogress {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .badge-completed {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .badge-closed {
+            background-color: #343a40;
+            color: white;
+        }
+
+        @@media (max-width: 768px) {
+            .main-content {
+                padding: 1.5rem;
+                margin: 1rem auto;
+            }
+
+            .navbar-botho .navbar-brand {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-botho">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-building"></i>
+                Mesa-Mohloane
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="bi bi-house"></i> Home
+                        </a>
+                    </li>
+
+                    @* ========== COOKIE AUTHENTICATION (CLAIMS-BASED) ========== *@
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+
+                        @if (role == "Citizen")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Citizen/Dashboard">
+                                    <i class="bi bi-speedometer2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Citizen/MyIncidents">
+                                    <i class="bi bi-exclamation-triangle"></i> My Incidents
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Incidents/Create">
+                                    <i class="bi bi-plus-circle"></i> Report
+                                </a>
+                            </li>
+                        }
+                        else if (role == "Contractor")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Contractor/Dashboard">
+                                    <i class="bi bi-speedometer2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Contractor/OpenIncidents">
+                                    <i class="bi bi-folder2-open"></i> Open Bids
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Contractor/MyBids">
+                                    <i class="bi bi-cash-stack"></i> My Bids
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Contractor/MyAssignments">
+                                    <i class="bi bi-tools"></i> Assignments
+                                </a>
+                            </li>
+                        }
+                        else if (role == "Admin")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Admin/Dashboard">
+                                    <i class="bi bi-speedometer2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Admin/PendingIncidents">
+                                    <i class="bi bi-check2-circle"></i> Verify
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Admin/PendingInvoices">
+                                    <i class="bi bi-file-text"></i> Invoices
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Admin/AllIncidents">
+                                    <i class="bi bi-list"></i> All Incidents
+                                </a>
+                            </li>
+                        }
+                        else if (role == "Auditor")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Auditor/Dashboard">
+                                    <i class="bi bi-speedometer2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Auditor/AuditLogs">
+                                    <i class="bi bi-journal-text"></i> Audit Logs
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Auditor/FlaggedInvoices">
+                                    <i class="bi bi-flag"></i> Flagged
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Auditor/EmailNotifications">
+                                    <i class="bi bi-envelope"></i> Emails
+                                </a>
+                            </li>
+                        }
+                    }
+                </ul>
+                <ul class="navbar-nav">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item">
+                            <span class="user-info">
+                                <i class="bi bi-person-circle"></i>
+                                @User.Identity?.Name
+                                <span class="badge bg-light text-dark ms-1">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn-logout" href="/Token/Logout">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Token/Login">
+                                <i class="bi bi-box-arrow-in-right"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/RegisterCitizen/Register">
+                                <i class="bi bi-person-plus"></i> Register
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <main role="main" class="main-content">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-left: 6px solid var(--botho-maroon);">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert" style="border-left: 6px solid var(--botho-maroon);">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer-botho">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <i class="bi bi-building"></i> Mesa-Mohloane
+                        <span class="mx-2">|</span>
+                        <i class="bi bi-geo-alt"></i> Infrastructure Management System
+                        <span class="mx-2">|</span>
+                        <i class="bi bi-c-circle"></i> @DateTime.Now.Year
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0">
+                        <i class="bi bi-shield-check"></i> Smart Tender Evaluation
+                        <span class="mx-2">|</span>
+                        <i class="bi bi-graph-up"></i> Fair & Transparent
+                    </p>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-12 text-center">
+                    <small class="text-white-50">
+                        <i class="bi bi-envelope"></i> mesa-mohloane@infrastructuremanagement.ac.ls |
+                        <i class="bi bi-telephone"></i> +266 2201 8765 |
+                        <i class="bi bi-map"></i> Maseru, Kingdom of Lesotho
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,539 @@
+﻿@{
+    ViewData["Title"] = "Citizen Dashboard";
+    var userEmail = ViewBag.UserEmail;
+    var userDisplayName = ViewBag.UserName;
+    var userId = ViewBag.UserId;
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-speedometer2"></i> Citizen Dashboard
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="alert-botho p-4 mb-4">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-person-circle display-6 me-3" style="color: #8B1A2B;"></i>
+                <div>
+                    <h3 class="mb-1">Welcome, @userDisplayName!</h3>
+                    <p class="mb-0">Citizen Dashboard - Report and track infrastructure issues in the Kingdom of Lesotho</p>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a href="/Incidents/Create" class="btn btn-botho">
+                    <i class="bi bi-megaphone"></i> Report New Incident
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card card-botho text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-exclamation-triangle display-1" style="color: #8B1A2B;"></i>
+                <h4 class="mt-3">My Incidents</h4>
+                <p class="text-muted">View all incidents you have reported and track their status</p>
+                <a href="/Citizen/MyIncidents" class="btn btn-botho">View Incidents</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card card-botho text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-star-fill display-1" style="color: #ffc107;"></i>
+                <h4 class="mt-3">Rate Contractors</h4>
+                <p class="text-muted">Provide feedback on completed work to improve service quality</p>
+                <a href="/Citizen/MyIncidents" class="btn btn-botho">Rate Contractors</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Section -->
+<div class="row mt-2">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> My Activity Summary
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3">
+                        <div class="p-3 border rounded">
+                            <i class="bi bi-exclamation-triangle display-4" style="color: #8B1A2B;"></i>
+                            <h3 class="mt-2" id="totalIncidents">-</h3>
+                            <p class="text-muted mb-0">Total Incidents Reported</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="p-3 border rounded">
+                            <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                            <h3 class="mt-2" id="completedIncidents">-</h3>
+                            <p class="text-muted mb-0">Completed Incidents</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="p-3 border rounded">
+                            <i class="bi bi-clock-history display-4" style="color: #ffc107;"></i>
+                            <h3 class="mt-2" id="pendingIncidents">-</h3>
+                            <p class="text-muted mb-0">Pending Incidents</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Notifications Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <i class="bi bi-envelope-paper"></i> Email Notifications
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+                    <label class="fw-bold mb-0 small">Show:</label>
+                    <select id="pageSizeSelect" class="form-select form-select-sm w-auto" style="width: 70px;">
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                        <option value="20">20</option>
+                        <option value="999">ALL</option>
+                    </select>
+                    <span class="badge bg-danger rounded-pill me-2" id="unreadCount">0</span>
+                    <button class="btn btn-sm btn-light" onclick="refreshNotifications()">Refresh</button>
+                    <button class="btn btn-sm btn-outline-secondary ms-1" onclick="markAllAsRead()">Mark all read</button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 140px">Date Received</th>
+                                <th style="width: 100px">Type</th>
+                                <th>Subject</th>
+                                <th style="width: 100px">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notificationsList">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    Loading your notifications...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted small" id="showingInfo"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> How It Works
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-megaphone fs-2"></i>
+                            </div>
+                            <h5>1. Report</h5>
+                            <p class="small text-muted">Submit infrastructure issues with photos and location</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-check2-circle fs-2"></i>
+                            </div>
+                            <h5>2. Verify</h5>
+                            <p class="small text-muted">Admin reviews and verifies your report</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-calculator fs-2"></i>
+                            </div>
+                            <h5>3. Smart Bid</h5>
+                            <p class="small text-muted">Contractors submit bids, algorithm scores them</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-person-check fs-2"></i>
+                            </div>
+                            <h5>4. Assign</h5>
+                            <p class="small text-muted">Best contractor selected based on weighted score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-tools fs-2"></i>
+                            </div>
+                            <h5>5. Complete</h5>
+                            <p class="small text-muted">Contractor fixes the infrastructure issue</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3">
+                            <div class="rounded-circle bg-botho-maroon text-white d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                <i class="bi bi-star-fill fs-2"></i>
+                            </div>
+                            <h5>6. Rate</h5>
+                            <p class="small text-muted">You rate the contractor's work quality</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Detail Modal -->
+<div class="modal fade" id="notificationModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-envelope-paper"></i> <span id="modalSubject"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody" style="white-space: pre-line; max-height: 400px; overflow-y: auto;"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+
+    .border {
+        border: 1px solid #dee2e6 !important;
+    }
+
+    .rounded {
+        border-radius: 12px !important;
+    }
+
+    .notification-row {
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+        .notification-row:hover {
+            background-color: #f9f5f2;
+        }
+
+    .notification-row-unread {
+        background-color: #fff9f5;
+        font-weight: 600;
+    }
+
+    .notification-row-read {
+        opacity: 0.8;
+    }
+
+    .unread-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background-color: #dc3545;
+        border-radius: 50%;
+        margin-left: 8px;
+    }
+
+    .badge-type-completion {
+        background-color: #28a745;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .badge-type-payment {
+        background-color: #17a2b8;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .badge-type-assignment {
+        background-color: #8B1A2B;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .status-sent {
+        color: #28a745;
+        font-size: 14px;
+    }
+
+    .status-pending {
+        color: #ffc107;
+        font-size: 14px;
+    }
+
+    .notification-preview {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 3px;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        const userEmail = '@userEmail';
+        const userId = '@userId';
+        let notificationsData = [];
+
+        async function loadCitizenStats() {
+            try {
+                if (!userId || userId === '0') return;
+                const response = await fetch('/api/ApiProxy/incidents?citizenId=' + userId);
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const incidents = await response.json();
+                const total = incidents.length;
+                const completed = incidents.filter(i => i.status === "Completed" || i.status === "Closed").length;
+                document.getElementById('totalIncidents').innerText = total;
+                document.getElementById('completedIncidents').innerText = completed;
+                document.getElementById('pendingIncidents').innerText = total - completed;
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('totalIncidents').innerText = '0';
+                document.getElementById('completedIncidents').innerText = '0';
+                document.getElementById('pendingIncidents').innerText = '0';
+            }
+        }
+
+        async function markAsRead(notificationId) {
+            try {
+                const response = await fetch('/api/ApiProxy/notifications/' + notificationId + '/read', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                return response.ok;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        async function markAllAsRead() {
+            if (!notificationsData.length) return;
+            const unreadIds = notificationsData.filter(n => !n.isRead).map(n => n.id);
+            if (unreadIds.length === 0) {
+                alert('No unread notifications');
+                return;
+            }
+            try {
+                const response = await fetch('/api/ApiProxy/notifications/mark-read', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(unreadIds)
+                });
+                if (response.ok) {
+                    await loadNotifications();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function applyPageFilter() {
+            const select = document.getElementById('pageSizeSelect');
+            const limit = parseInt(select.value);
+            const rows = document.querySelectorAll('#notificationsList .notification-row');
+            let visible = 0;
+            for (let i = 0; i < rows.length; i++) {
+                if (i < limit) {
+                    rows[i].style.display = '';
+                    visible++;
+                } else {
+                    rows[i].style.display = 'none';
+                }
+            }
+            const info = document.getElementById('showingInfo');
+            if (limit >= rows.length) {
+                info.innerText = 'Showing all ' + rows.length + ' notifications';
+            } else {
+                info.innerText = 'Showing ' + visible + ' of ' + rows.length + ' notifications';
+            }
+        }
+
+        async function loadNotifications() {
+            try {
+                if (!userEmail || userEmail === '') {
+                    document.getElementById('notificationsList').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No email found. Please log in again.</td></tr>';
+                    return;
+                }
+                const response = await fetch('/api/ApiProxy/notifications/citizen?email=' + encodeURIComponent(userEmail));
+                if (!response.ok) {
+                    console.log('No notifications available');
+                    document.getElementById('notificationsList').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No email notifications available<p class="small mt-2 mb-0">When there are updates on your reported incidents, you will see them here.</p></td></tr>';
+                    document.getElementById('unreadCount').innerText = '0';
+                    return;
+                }
+                notificationsData = await response.json();
+                const unreadCount = notificationsData.filter(n => !n.isRead).length;
+                document.getElementById('unreadCount').innerText = unreadCount;
+                if (notificationsData.length > 0) {
+                    let html = '';
+                    for (const n of notificationsData) {
+                        const isUnread = !n.isRead;
+                        const rowClass = isUnread ? 'notification-row notification-row-unread' : 'notification-row notification-row-read';
+                        html += '<tr class="' + rowClass + '" data-id="' + n.id + '" onclick="showDetail(' + n.id + ', \'' + escapeHtml(n.subject) + '\', \'' + escapeHtml(n.body) + '\', \'' + n.sentAt + '\', ' + isUnread + ')">';
+                        html += '<td class="text-nowrap">' + formatDate(n.sentAt) + (isUnread ? '<span class="unread-dot"></span>' : '') + '</td>';
+                        html += '<td><span class="badge-type-' + n.type.toLowerCase() + '">' + n.type + '</span></td>';
+                        html += '<td><strong>' + escapeHtml(n.subject) + '</strong><div class="notification-preview">' + escapeHtml(n.body.substring(0, 100)) + (n.body.length > 100 ? '...' : '') + '</div></td>';
+                        html += '<td><i class="bi bi-' + (isUnread ? 'envelope' : 'check-circle-fill') + ' ' + (isUnread ? 'status-pending' : 'status-sent') + '"></i> ' + (isUnread ? 'Unread' : 'Read') + '</td>';
+                        html += '</tr>';
+                    }
+                    document.getElementById('notificationsList').innerHTML = html;
+                    applyPageFilter();
+                    document.getElementById('pageSizeSelect').addEventListener('change', applyPageFilter);
+                } else {
+                    document.getElementById('notificationsList').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No email notifications available<p class="small mt-2 mb-0">When there are updates on your reported incidents, you will see them here.</p></td></tr>';
+                    document.getElementById('showingInfo').innerText = '';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('notificationsList').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No email notifications available<p class="small mt-2 mb-0">When there are updates on your reported incidents, you will see them here.</p></td></tr>';
+                document.getElementById('unreadCount').innerText = '0';
+            }
+        }
+
+        async function showDetail(id, subject, body, sentAt, isUnread) {
+            if (isUnread) {
+                const success = await markAsRead(id);
+                if (success) {
+                    const row = document.querySelector('tr[data-id="' + id + '"]');
+                    if (row) {
+                        row.classList.remove('notification-row-unread');
+                        row.classList.add('notification-row-read');
+                        const dot = row.querySelector('.unread-dot');
+                        if (dot) dot.remove();
+                        const cell = row.querySelector('td:last-child');
+                        if (cell) cell.innerHTML = '<i class="bi bi-check-circle-fill status-sent"></i> Read';
+                        const span = document.getElementById('unreadCount');
+                        span.innerText = parseInt(span.innerText) - 1;
+                        const notif = notificationsData.find(n => n.id === id);
+                        if (notif) notif.isRead = true;
+                    }
+                }
+            }
+            document.getElementById('modalSubject').innerText = subject;
+            document.getElementById('modalBody').innerHTML = '<div class="mb-3"><small class="text-muted">Received: ' + formatDate(sentAt) + '</small></div><hr><div>' + escapeHtml(body) + '</div>';
+            const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+            modal.show();
+        }
+
+        function refreshNotifications() { loadNotifications(); }
+        function formatDate(str) { return str ? new Date(str).toLocaleString() : 'N/A'; }
+        function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCitizenStats();
+            loadNotifications();
+        });
+    </script>
+}

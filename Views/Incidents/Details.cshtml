@@ -1,0 +1,447 @@
+﻿@using System.Text.Json
+@model System.Text.Json.JsonElement
+
+@{
+    ViewData["Title"] = "Incident Details";
+    var userRole = Context.Session.GetString("UserRole");
+    var canAssign = ViewBag.CanAssign ?? false;
+    var canStartWork = ViewBag.CanStartWork ?? false;
+    var canCompleteWork = ViewBag.CanCompleteWork ?? false;
+    var canSubmitInvoice = ViewBag.CanSubmitInvoice ?? false;
+    var canRate = ViewBag.CanRate ?? false;
+
+    // API Base URL for images 
+    var apiBaseUrl = "https://localhost:7204";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-file-text"></i> Incident Details
+    </h1>
+    <p class="text-muted">View and manage incident information</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> @Model.GetProperty("title").GetString()
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-tag"></i> Status:</strong><br />
+                        @{
+                            var status = Model.GetProperty("status").GetString();
+                            var statusClass = status switch
+                            {
+                                "Reported" => "bg-secondary",
+                                "Verified" => "bg-info",
+                                "Published" => "bg-primary",
+                                "Assigned" => "bg-warning",
+                                "InProgress" => "bg-info",
+                                "Completed" => "bg-success",
+                                "Closed" => "bg-dark",
+                                _ => "bg-secondary"
+                            };
+                            var statusIcon = status switch
+                            {
+                                "Reported" => "bi-megaphone",
+                                "Verified" => "bi-check2-circle",
+                                "Published" => "bi-globe",
+                                "Assigned" => "bi-person-plus",
+                                "InProgress" => "bi-play-circle",
+                                "Completed" => "bi-check-circle",
+                                "Closed" => "bi-archive",
+                                _ => "bi-record-circle"
+                            };
+                        }
+                        <span class="badge @statusClass">
+                            <i class="@statusIcon me-1"></i> @status
+                        </span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-calendar3"></i> Reported Date:</strong><br />
+                        <i class="bi bi-clock me-1"></i>
+                        @Model.GetProperty("reportedAt").GetDateTime().ToString("MMMM dd, yyyy HH:mm")
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong><i class="bi bi-geo-alt"></i> Location:</strong><br />
+                    <div class="p-2 bg-light rounded">
+                        <i class="bi bi-pin-map-fill me-1" style="color: #8B1A2B;"></i>
+                        @Model.GetProperty("location").GetString()
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong><i class="bi bi-chat-text"></i> Description:</strong><br />
+                    <div class="p-2 bg-light rounded">
+                        @Model.GetProperty("description").GetString()
+                    </div>
+                </div>
+
+                @{
+                    // Check if photoUrl exists and is not null
+                    var hasPhoto = Model.TryGetProperty("photoUrl", out var photoUrlProp) &&
+                    photoUrlProp.ValueKind != JsonValueKind.Null &&
+                    !string.IsNullOrEmpty(photoUrlProp.GetString());
+
+                    // Build full URL for the photo (API base URL + photo path)
+                    var fullPhotoUrl = hasPhoto ? apiBaseUrl + photoUrlProp.GetString() : "";
+                }
+                @if (hasPhoto)
+                {
+                    <div class="mb-3">
+                        <strong><i class="bi bi-image"></i> Photo:</strong><br />
+                        <div class="text-center">
+                            <img src="@fullPhotoUrl" class="img-fluid rounded incident-photo"
+                                 style="max-height: 300px; cursor: pointer;"
+                                 onerror="this.src='https://placehold.co/400x300?text=Image+Not+Found'"
+                                 onclick="openImageModal(this.src)" />
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="mb-3">
+                        <strong><i class="bi bi-image"></i> Photo:</strong><br />
+                        <div class="text-center text-muted">
+                            <i class="bi bi-camera display-4"></i>
+                            <p>No photo available</p>
+                        </div>
+                    </div>
+                }
+
+                @{
+                    // Check if assignedContractor exists and is not null
+                    var hasAssignedContractor = Model.TryGetProperty("assignedContractor", out var contractorProp) &&
+                    contractorProp.ValueKind != JsonValueKind.Null;
+                }
+                @if (hasAssignedContractor)
+                {
+                    <div class="alert alert-success d-flex align-items-center">
+                        <i class="bi bi-person-badge fs-4 me-3"></i>
+                        <div>
+                            <strong>Assigned Contractor:</strong><br />
+                            @contractorProp.GetProperty("fullName").GetString()
+                        </div>
+                    </div>
+                }
+
+                <div class="mt-4">
+                    <div class="btn-group" role="group">
+                        @if (canAssign)
+                        {
+                            <a href="/Admin/AssignContractor/@Model.GetProperty("id").GetInt32()" class="btn btn-botho">
+                                <i class="bi bi-person-plus"></i> Assign Contractor
+                            </a>
+                        }
+                        @if (canStartWork)
+                        {
+                            <form method="post" action="/Contractor/StartWork/@Model.GetProperty("id").GetInt32()" class="d-inline">
+                                <button type="submit" class="btn btn-botho">
+                                    <i class="bi bi-play-fill"></i> Start Work
+                                </button>
+                            </form>
+                        }
+                        @if (canCompleteWork)
+                        {
+                            <form method="post" action="/Contractor/CompleteWork/@Model.GetProperty("id").GetInt32()" class="d-inline">
+                                <button type="submit" class="btn btn-botho">
+                                    <i class="bi bi-check-circle"></i> Mark Complete
+                                </button>
+                            </form>
+                        }
+                        @if (canSubmitInvoice)
+                        {
+                            <a href="/Contractor/SubmitInvoice/@Model.GetProperty("id").GetInt32()" class="btn btn-botho">
+                                <i class="bi bi-cash-stack"></i> Submit Invoice
+                            </a>
+                        }
+                        @if (canRate)
+                        {
+                            <a href="/Citizen/RateContractor/@Model.GetProperty("id").GetInt32()" class="btn btn-botho">
+                                <i class="bi bi-star-fill"></i> Rate Contractor
+                            </a>
+                        }
+                    </div>
+                    <a href="javascript:history.back()" class="btn btn-outline-botho ms-2">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Timeline Card -->
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Timeline
+            </div>
+            <div class="card-body">
+                <ul class="timeline">
+                    <li class="timeline-item">
+                        <div class="timeline-badge bg-botho-maroon">
+                            <i class="bi bi-megaphone"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h6>Reported</h6>
+                            <p class="small text-muted">@Model.GetProperty("reportedAt").GetDateTime().ToString("yyyy-MM-dd HH:mm")</p>
+                        </div>
+                    </li>
+
+                    @{
+                        var hasVerifiedAt = Model.TryGetProperty("verifiedAt", out var verifiedProp) &&
+                        verifiedProp.ValueKind != JsonValueKind.Null;
+                    }
+                    @if (hasVerifiedAt)
+                    {
+                        <li class="timeline-item">
+                            <div class="timeline-badge bg-info">
+                                <i class="bi bi-check2-circle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Verified</h6>
+                                <p class="small text-muted">@verifiedProp.GetDateTime().ToString("yyyy-MM-dd HH:mm")</p>
+                            </div>
+                        </li>
+                    }
+
+                    @if (hasAssignedContractor)
+                    {
+                        <li class="timeline-item">
+                            <div class="timeline-badge bg-warning">
+                                <i class="bi bi-person-plus"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Assigned</h6>
+                                <p class="small text-muted">Assigned to @contractorProp.GetProperty("fullName").GetString()</p>
+                            </div>
+                        </li>
+                    }
+
+                    @{
+                        var hasCompletedAt = Model.TryGetProperty("completedAt", out var completedProp) &&
+                        completedProp.ValueKind != JsonValueKind.Null;
+                    }
+                    @if (hasCompletedAt)
+                    {
+                        <li class="timeline-item">
+                            <div class="timeline-badge bg-success">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <h6>Completed</h6>
+                                <p class="small text-muted">@completedProp.GetDateTime().ToString("yyyy-MM-dd HH:mm")</p>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Info Card -->
+        <div class="card card-botho mt-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Quick Info
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span><i class="bi bi-hash"></i> Incident ID:</span>
+                    <strong>#@Model.GetProperty("id").GetInt32()</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span><i class="bi bi-person"></i> Reported By:</span>
+                    <strong>
+                        @{
+                            var hasCitizen = Model.TryGetProperty("citizen", out var citizenProp) &&
+                            citizenProp.ValueKind != JsonValueKind.Null;
+                        }
+                        @if (hasCitizen)
+                        {
+                            @citizenProp.GetProperty("fullName").GetString()
+                        }
+                        else
+                        {
+                            <text>Unknown</text>
+                        }
+                    </strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span><i class="bi bi-building"></i> System:</span>
+                    <strong>Mesa-Mohloane</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-image"></i> Incident Photo
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" alt="Incident Photo" class="img-fluid" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-botho" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    /* Timeline Styles */
+    .timeline {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        position: relative;
+    }
+
+        .timeline:before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #dee2e6;
+        }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    .timeline-badge {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #6c757d;
+        color: white;
+        position: relative;
+        z-index: 1;
+        flex-shrink: 0;
+        margin-right: 1rem;
+    }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+
+    .timeline-content {
+        flex: 1;
+        padding-bottom: 0.5rem;
+    }
+
+        .timeline-content h6 {
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+
+    .incident-photo {
+        transition: transform 0.2s ease;
+        cursor: pointer;
+    }
+
+        .incident-photo:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+</style>
+
+@section Scripts {
+    <script>
+        function openImageModal(src) {
+            document.getElementById('modalImage').src = src;
+            new bootstrap.Modal(document.getElementById('imageModal')).show();
+        }
+    </script>
+}

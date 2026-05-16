@@ -1,0 +1,394 @@
+﻿@model List<_2230673Mesa_Mohloane_MVC.Models.EmailNotification>
+
+@{
+    ViewData["Title"] = "Email Notifications";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-envelope"></i> Email Notification Logs
+    </h1>
+    <p class="text-muted">All email notifications sent by the system</p>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-send display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2">@(Model?.Count ?? 0)</h3>
+                <p class="text-muted mb-0">Total Emails Sent</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-person-plus display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2">@(Model?.Count(e => e.Type == "Assignment") ?? 0)</h3>
+                <p class="text-muted mb-0">Assignment Emails</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                <h3 class="mt-2">@(Model?.Count(e => e.Type == "Completion") ?? 0)</h3>
+                <p class="text-muted mb-0">Completion Emails</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-cash display-4" style="color: #ffc107;"></i>
+                <h3 class="mt-2">@(Model?.Count(e => e.Type == "Payment") ?? 0)</h3>
+                <p class="text-muted mb-0">Payment Emails</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-funnel"></i> Filter by Type
+            </div>
+            <div class="card-body">
+                <div class="btn-group flex-wrap" role="group" style="gap: 8px;">
+                    <button class="btn btn-botho active-filter" onclick="filterByType('all')" id="filterAll">
+                        <i class="bi bi-send"></i> All Emails (@(Model?.Count ?? 0))
+                    </button>
+                    <button class="btn btn-outline-botho" onclick="filterByType('Assignment')" id="filterAssignment">
+                        <i class="bi bi-person-plus"></i> Assignment (@(Model?.Count(e => e.Type == "Assignment") ?? 0))
+                    </button>
+                    <button class="btn btn-outline-botho" onclick="filterByType('Completion')" id="filterCompletion">
+                        <i class="bi bi-check-circle"></i> Completion (@(Model?.Count(e => e.Type == "Completion") ?? 0))
+                    </button>
+                    <button class="btn btn-outline-botho" onclick="filterByType('Payment')" id="filterPayment">
+                        <i class="bi bi-cash"></i> Payment (@(Model?.Count(e => e.Type == "Payment") ?? 0))
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email History Table -->
+<div class="card card-botho">
+    <div class="card-header">
+        <i class="bi bi-send"></i> Email History
+        <span class="badge bg-botho-maroon float-end" id="recordCount">@(Model?.Count ?? 0) Emails</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="emailsTable">
+                <thead>
+                    <tr style="background-color: #1A2C3D; color: white;">
+                        <th style="width: 15%"><i class="bi bi-clock"></i> Sent At</th>
+                        <th style="width: 10%"><i class="bi bi-tag"></i> Type</th>
+                        <th style="width: 20%"><i class="bi bi-person"></i> Recipient</th>
+                        <th style="width: 35%"><i class="bi bi-envelope-paper"></i> Subject</th>
+                        <th style="width: 20%"><i class="bi bi-eye"></i> Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="emailsTableBody">
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var email in Model)
+                        {
+                            var badgeClass = email.Type switch
+                            {
+                                "Assignment" => "bg-primary",
+                                "Completion" => "bg-success",
+                                "Payment" => "bg-info",
+                                _ => "bg-secondary"
+                            };
+
+                            <tr data-type="@email.Type">
+                                <td class="text-nowrap">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    @email.SentAt.ToString("yyyy-MM-dd HH:mm:ss")
+                                </td>
+                                <td>
+                                    <span class="badge @badgeClass">
+                                        <i class="bi @(email.Type == "Assignment" ? "bi-person-plus" : email.Type == "Completion" ? "bi-check-circle" : "bi-cash") me-1"></i>
+                                        @email.Type
+                                    </span>
+                                </td>
+                                <td>
+                                    <i class="bi bi-envelope me-1"></i>
+                                    <span title="@email.RecipientEmail">@(email.RecipientEmail.Length > 30 ? email.RecipientEmail.Substring(0, 27) + "..." : email.RecipientEmail)</span>
+                                </td>
+                                <td>
+                                    <span title="@email.Subject">@(email.Subject.Length > 50 ? email.Subject.Substring(0, 47) + "..." : email.Subject)</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-botho"
+                                            onclick="showEmailDetails('@email.Id',
+                                                                           '@email.RecipientEmail.Replace("'", "\\'")',
+                                                                           '@email.Subject.Replace("'", "\\'")',
+                                                                           '@email.Body.Replace("'", "\\'").Replace("\n", "\\n")',
+                                                                           '@email.SentAt.ToString("yyyy-MM-dd HH:mm:ss")',
+                                                                           '@email.Type')">
+                                        <i class="bi bi-eye"></i> View
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr id="noDataRow">
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-inbox display-1 text-muted"></i>
+                                <p class="mt-3 text-muted">No email notifications found</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Email Detail Modal -->
+<div class="modal fade" id="emailDetailModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-envelope-paper"></i> Email Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong><i class="bi bi-person"></i> To:</strong>
+                    <p class="mb-0" id="modalRecipient"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-tag"></i> Subject:</strong>
+                    <p class="mb-0" id="modalSubject"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-envelope"></i> Type:</strong>
+                    <p class="mb-0" id="modalType"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-file-text"></i> Body:</strong>
+                    <div class="border rounded p-3 mt-2" style="background-color: #f8f9fa; white-space: pre-wrap; max-height: 300px; overflow-y: auto;" id="modalBody">
+                    </div>
+                </div>
+                <div class="text-muted small">
+                    <i class="bi bi-clock"></i> Sent: <span id="modalSentAt"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-botho" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .active-filter {
+        background-color: #8B1A2B !important;
+        color: white !important;
+        border: 2px solid #8B1A2B !important;
+    }
+
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        let allEmailRows = [];
+        let currentFilter = 'all';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const tbody = document.getElementById('emailsTableBody');
+            if (tbody) {
+                allEmailRows = Array.from(tbody.querySelectorAll('tr[data-type]'));
+            }
+        });
+
+        function filterByType(type) {
+            currentFilter = type;
+
+            const buttons = document.querySelectorAll('.btn-group .btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active-filter');
+                btn.classList.add('btn-outline-botho');
+            });
+
+            let activeButtonId = type === 'all' ? 'filterAll' : 'filter' + type;
+            const activeButton = document.getElementById(activeButtonId);
+            if (activeButton) {
+                activeButton.classList.remove('btn-outline-botho');
+                activeButton.classList.add('active-filter');
+            }
+
+            let visibleCount = 0;
+            allEmailRows.forEach(row => {
+                const rowType = row.getAttribute('data-type');
+                if (type === 'all' || rowType === type) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            const recordCountSpan = document.getElementById('recordCount');
+            if (recordCountSpan) {
+                recordCountSpan.innerText = visibleCount + ' Emails';
+            }
+
+            const noDataRow = document.getElementById('noDataRow');
+            if (noDataRow) {
+                if (visibleCount === 0 && allEmailRows.length > 0) {
+                    if (!document.getElementById('noDataMessage')) {
+                        const tbody = document.getElementById('emailsTableBody');
+                        const noDataMsg = document.createElement('tr');
+                        noDataMsg.id = 'noDataMessage';
+                        noDataMsg.innerHTML = '<td colspan="5" class="text-center py-5"><i class="bi bi-inbox display-1 text-muted"></i><p class="mt-3 text-muted">No emails found for this filter</p></td>';
+                        tbody.appendChild(noDataMsg);
+                    }
+                } else {
+                    const noDataMsg = document.getElementById('noDataMessage');
+                    if (noDataMsg) noDataMsg.remove();
+                }
+            }
+        }
+
+        function showEmailDetails(id, recipient, subject, body, sentAt, type) {
+            document.getElementById('modalRecipient').innerText = recipient;
+            document.getElementById('modalSubject').innerText = subject;
+            document.getElementById('modalBody').innerHTML = body.replace(/\\n/g, '<br>');
+            document.getElementById('modalSentAt').innerText = sentAt;
+
+            let badgeClass = '';
+            let badgeIcon = '';
+            if (type === 'Assignment') {
+                badgeClass = 'bg-primary';
+                badgeIcon = 'bi-person-plus';
+            } else if (type === 'Completion') {
+                badgeClass = 'bg-success';
+                badgeIcon = 'bi-check-circle';
+            } else if (type === 'Payment') {
+                badgeClass = 'bg-info';
+                badgeIcon = 'bi-cash';
+            } else {
+                badgeClass = 'bg-secondary';
+                badgeIcon = 'bi-envelope';
+            }
+            document.getElementById('modalType').innerHTML = '<span class="badge ' + badgeClass + '"><i class="' + badgeIcon + ' me-1"></i> ' + type + '</span>';
+
+            const modal = new bootstrap.Modal(document.getElementById('emailDetailModal'));
+            modal.show();
+        }
+    </script>
+}

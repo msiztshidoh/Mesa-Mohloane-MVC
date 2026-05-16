@@ -1,0 +1,343 @@
+﻿@{
+    ViewData["Title"] = "Submit Final Invoice";
+    var tender = ViewBag.Tender;
+    var tenderId = ViewBag.TenderId;
+    var originalAmount = tender?.GetProperty("totalCost").GetDecimal() ?? 0;
+    var deviationThreshold = originalAmount * 0.10m; // 10% threshold
+    var maxAmountWithoutFlag = originalAmount + deviationThreshold;
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-file-text"></i> Submit Final Invoice
+    </h1>
+    <p class="text-muted">Submit your final invoice for completed work</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-botho">
+            <div class="card-header">
+                <i class="bi bi-calculator"></i> Invoice Details
+            </div>
+            <div class="card-body">
+                <!-- Original Quote Information -->
+                <div class="alert-botho p-3 mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="bi bi-receipt fs-4 me-3" style="color: #8B1A2B;"></i>
+                        <div>
+                            <strong>Original Quote Amount:</strong>
+                            <h3 class="mb-0" style="color: #28a745;">M @originalAmount.ToString("F2")</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deviation Warning -->
+                <div class="alert alert-warning d-flex align-items-start mb-4">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                    <div>
+                        <strong>Deviation Policy:</strong><br />
+                        <small>
+                            If your final invoice deviates more than <strong>10%</strong> from the original quote,
+                            it will be automatically flagged for auditor review.
+                        </small>
+                        <hr class="my-2" />
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> Maximum amount without flag:
+                            <strong>M @maxAmountWithoutFlag.ToString("F2")</strong>
+                        </small>
+                    </div>
+                </div>
+
+                <form method="post" action="/Contractor/SubmitInvoice" id="invoiceForm">
+                    <input type="hidden" name="tenderId" value="@tenderId" />
+
+                    <div class="form-group mb-3">
+                        <label for="totalAmount" class="form-label fw-bold">
+                            <i class="bi bi-cash-stack"></i> Final Total Amount (M)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-botho-maroon text-white">
+                                <i class="bi bi-cash-stack"></i>
+                            </span>
+                            <input type="number" name="totalAmount" id="totalAmount" class="form-control"
+                                   step="0.01" required min="0"
+                                   placeholder="0.00" oninput="calculateDeviation()" />
+                        </div>
+                        <small class="form-text text-muted">Enter the final amount including all costs</small>
+                    </div>
+
+                    <!-- Deviation Preview -->
+                    <div id="deviationPreview" class="mb-4" style="display: none;">
+                        <div class="alert alert-info">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <i class="bi bi-arrow-left-right"></i> Deviation:
+                                </span>
+                                <strong id="deviationAmount">M 0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span>
+                                    <i class="bi bi-percent"></i> Deviation Percentage:
+                                </span>
+                                <strong id="deviationPercent">0%</strong>
+                            </div>
+                            <div class="progress mt-2">
+                                <div id="deviationProgress" class="progress-bar" role="progressbar" style="width: 0%; background-color: #28a745;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Flag Warning (shown when deviation > 10%) -->
+                    <div id="flagWarning" class="alert alert-danger d-flex align-items-start mb-4" style="display: none;">
+                        <i class="bi bi-flag-fill fs-4 me-3"></i>
+                        <div>
+                            <strong>⚠️ Attention: This invoice will be flagged!</strong><br />
+                            <small>The amount exceeds the 10% deviation threshold and will require auditor review before payment.</small>
+                        </div>
+                    </div>
+
+                    <!-- Line Items Section -->
+                    <div class="card mt-3 mb-4">
+                        <div class="card-header" style="background-color: #1A2C3D; color: white;">
+                            <i class="bi bi-list-ul"></i> Line Items (Optional)
+                            <button type="button" class="btn btn-sm btn-outline-botho float-end" onclick="addLineItem()">
+                                <i class="bi bi-plus-circle"></i> Add Item
+                            </button>
+                        </div>
+                        <div class="card-body" id="lineItemsContainer" style="background-color: white; color: #212529;">
+                            <p class="text-muted text-center" id="noItemsMessage">
+                                <i class="bi bi-info-circle"></i> No line items added
+                            </p>
+                        </div>
+                        <div class="card-footer" style="background-color: #f8f9fa; color: #212529;">
+                            <div class="d-flex justify-content-between">
+                                <strong>Subtotal:</strong>
+                                <strong id="subtotal" style="color: #28a745;">M 0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-botho btn-lg px-4" id="submitBtn">
+                            <i class="bi bi-send"></i> Submit Invoice
+                        </button>
+                        <a href="/Contractor/MyAssignments" class="btn btn-outline-botho btn-lg px-4">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+
+    .form-control:focus {
+        border-color: #8B1A2B;
+        box-shadow: 0 0 0 0.25rem rgba(139,26,43,0.25);
+    }
+
+    .line-item {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        border: 1px solid #dee2e6;
+    }
+
+        .line-item input {
+            color: #212529;
+        }
+
+            .line-item input::placeholder {
+                color: #6c757d;
+            }
+</style>
+
+@section Scripts {
+    <script>
+        var originalAmount = @originalAmount;
+        var lineItems = [];
+
+        function calculateDeviation() {
+            var finalAmount = parseFloat(document.getElementById('totalAmount').value) || 0;
+            var deviationAmount = finalAmount - originalAmount;
+            var deviationPercent = (deviationAmount / originalAmount) * 100;
+            var isFlagged = Math.abs(deviationPercent) > 10;
+
+            var previewDiv = document.getElementById('deviationPreview');
+            var flagWarning = document.getElementById('flagWarning');
+            var deviationAmountSpan = document.getElementById('deviationAmount');
+            var deviationPercentSpan = document.getElementById('deviationPercent');
+            var progressBar = document.getElementById('deviationProgress');
+
+            if (finalAmount > 0) {
+                previewDiv.style.display = 'block';
+
+                var deviationClass = deviationAmount >= 0 ? 'text-danger' : 'text-success';
+                deviationAmountSpan.innerHTML = `<span class="${deviationClass}">M ${Math.abs(deviationAmount).toFixed(2)} ${deviationAmount >= 0 ? '(increase)' : '(decrease)'}</span>`;
+                deviationPercentSpan.innerHTML = `<span class="${deviationClass}">${Math.abs(deviationPercent).toFixed(1)}%</span>`;
+
+                var progressPercent = Math.min(Math.abs(deviationPercent), 100);
+                progressBar.style.width = progressPercent + '%';
+
+                if (Math.abs(deviationPercent) > 10) {
+                    progressBar.style.backgroundColor = '#dc3545';
+                    flagWarning.style.display = 'flex';
+                } else {
+                    progressBar.style.backgroundColor = '#28a745';
+                    flagWarning.style.display = 'none';
+                }
+            } else {
+                previewDiv.style.display = 'none';
+                flagWarning.style.display = 'none';
+            }
+        }
+
+        function addLineItem() {
+            var container = document.getElementById('lineItemsContainer');
+            var noItemsMsg = document.getElementById('noItemsMessage');
+
+            if (noItemsMsg) noItemsMsg.style.display = 'none';
+
+            var itemId = Date.now();
+            var itemDiv = document.createElement('div');
+            itemDiv.className = 'line-item';
+            itemDiv.id = 'item_' + itemId;
+            itemDiv.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control form-control-sm" placeholder="Description" id="desc_${itemId}" onchange="updateSubtotal()">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" class="form-control form-control-sm" placeholder="Quantity" id="qty_${itemId}" step="1" min="1" onchange="updateSubtotal()">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="form-control form-control-sm" placeholder="Unit Price (M)" id="price_${itemId}" step="0.01" min="0" onchange="updateSubtotal()">
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="removeLineItem('${itemId}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(itemDiv);
+            updateSubtotal();
+        }
+
+        function removeLineItem(itemId) {
+            var item = document.getElementById('item_' + itemId);
+            if (item) item.remove();
+
+            var container = document.getElementById('lineItemsContainer');
+            if (container.children.length === 0) {
+                var noItemsMsg = document.getElementById('noItemsMessage');
+                if (noItemsMsg) noItemsMsg.style.display = 'block';
+            }
+            updateSubtotal();
+        }
+
+        function updateSubtotal() {
+            var subtotal = 0;
+            var items = document.querySelectorAll('[id^="item_"]');
+
+            items.forEach(item => {
+                var itemId = item.id.split('_')[1];
+                var qty = parseFloat(document.getElementById('qty_' + itemId)?.value) || 0;
+                var price = parseFloat(document.getElementById('price_' + itemId)?.value) || 0;
+                subtotal += qty * price;
+            });
+
+            document.getElementById('subtotal').innerHTML = 'M ' + subtotal.toFixed(2);
+
+            if (subtotal > 0) {
+                document.getElementById('totalAmount').value = subtotal.toFixed(2);
+                calculateDeviation();
+            }
+        }
+    </script>
+}

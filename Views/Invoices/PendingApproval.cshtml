@@ -1,0 +1,373 @@
+﻿@using System.Text.Json
+@model List<System.Text.Json.JsonElement>
+
+@{
+    ViewData["Title"] = "Pending Invoices";
+
+    decimal totalAmount = 0;
+    int flaggedCount = 0;
+
+    if (Model != null && Model.Any())
+    {
+        foreach (var invoice in Model)
+        {
+            if (invoice.TryGetProperty("totalAmount", out var amtProp)) totalAmount += amtProp.GetDecimal();
+            if (invoice.TryGetProperty("deviationPercentage", out var devProp) && Math.Abs(devProp.GetDecimal()) > 10) flaggedCount++;
+        }
+    }
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-file-text"></i> Pending Invoice Approvals
+    </h1>
+    <p class="text-muted">Review and approve contractor invoices - payment will be processed automatically upon approval</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Warning"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Warning"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- SUMMARY STATISTICS -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center" style="border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow: hidden; border-bottom: 4px solid #8B1A2B; background: white;">
+            <div class="card-body">
+                <i class="bi bi-receipt display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2">@(Model?.Count ?? 0)</h3>
+                <p class="text-muted mb-0">Pending Invoices</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center" style="border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow: hidden; border-bottom: 4px solid #8B1A2B; background: white;">
+            <div class="card-body">
+                <i class="bi bi-cash-stack display-4" style="color: #ffc107;"></i>
+                <h3 class="mt-2">M @totalAmount.ToString("F2")</h3>
+                <p class="text-muted mb-0">Total Pending Amount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center" style="border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow: hidden; border-bottom: 4px solid #8B1A2B; background: white;">
+            <div class="card-body">
+                <i class="bi bi-flag display-4" style="color: #dc3545;"></i>
+                <h3 class="mt-2">@flaggedCount</h3>
+                <p class="text-muted mb-0">Flagged (>10%)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PAYMENT PROCESS INFO -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert-botho p-3">
+            <div class="d-flex align-items-start">
+                <i class="bi bi-info-circle-fill fs-3 me-3" style="color: #8B1A2B;"></i>
+                <div>
+                    <strong>Payment Process:</strong>
+                    <small>When you click "Approve & Pay", the invoice will be approved and payment will be processed automatically. The contractor will receive an email notification with the transaction reference.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert-botho text-center p-5">
+        <i class="bi bi-check-circle display-1 text-success"></i>
+        <h4 class="mt-3">All Caught Up!</h4>
+        <p class="mb-0">No pending invoices. All invoices have been processed.</p>
+    </div>
+}
+else
+{
+    <div class="card" style="border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow: hidden; border-bottom: 4px solid #8B1A2B; background: white;">
+        <div class="card-header" style="background-color: #8B1A2B; color: white; font-weight: 600; border-bottom: none; padding: 1rem;">
+            <i class="bi bi-hourglass-split"></i> Invoices Awaiting Approval
+            <span class="badge bg-light text-dark float-end">@Model.Count Pending</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr style="background-color: #1A2C3D; color: white;">
+                            <th><i class="bi bi-receipt"></i> Invoice ID</th>
+                            <th><i class="bi bi-exclamation-triangle"></i> Incident</th>
+                            <th><i class="bi bi-person-badge"></i> Contractor</th>
+                            <th><i class="bi bi-file-text"></i> Original Quote</th>
+                            <th><i class="bi bi-cash-stack"></i> Final Amount</th>
+                            <th><i class="bi bi-percent"></i> Deviation</th>
+                            <th><i class="bi bi-check-circle"></i> Status</th>
+                            <th><i class="bi bi-gear"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var invoice in Model)
+                        {
+                            int invoiceId = 0;
+                            decimal deviation = 0;
+                            decimal originalQuoteAmount = 0;
+                            decimal totalAmountInvoice = 0;
+                            bool adminApproved = false;
+                            string status = "Pending";
+                            string incidentTitle = "Unknown";
+                            string contractorName = "Unknown";
+
+                            if (invoice.TryGetProperty("id", out var idProp)) invoiceId = idProp.GetInt32();
+                            if (invoice.TryGetProperty("deviationPercentage", out var devProp)) deviation = devProp.GetDecimal();
+                            if (invoice.TryGetProperty("originalQuoteAmount", out var origProp)) originalQuoteAmount = origProp.GetDecimal();
+                            if (invoice.TryGetProperty("totalAmount", out var totalProp)) totalAmountInvoice = totalProp.GetDecimal();
+                            if (invoice.TryGetProperty("adminApproved", out var adminProp))
+                            {
+                                if (adminProp.ValueKind == JsonValueKind.True) adminApproved = true;
+                                else if (adminProp.ValueKind == JsonValueKind.Number) adminApproved = adminProp.GetInt32() == 1;
+                            }
+                            if (invoice.TryGetProperty("status", out var statusProp)) status = statusProp.GetString() ?? "Pending";
+
+                            if (invoice.TryGetProperty("tender", out var tenderProp) && tenderProp.ValueKind != JsonValueKind.Null)
+                            {
+                                if (tenderProp.TryGetProperty("incident", out var incidentProp) && incidentProp.ValueKind != JsonValueKind.Null)
+                                {
+                                    if (incidentProp.TryGetProperty("title", out var titleProp)) incidentTitle = titleProp.GetString() ?? "Unknown";
+                                }
+                                if (tenderProp.TryGetProperty("contractor", out var contractorProp) && contractorProp.ValueKind != JsonValueKind.Null)
+                                {
+                                    if (contractorProp.TryGetProperty("fullName", out var nameProp)) contractorName = nameProp.GetString() ?? "Unknown";
+                                }
+                            }
+
+                            var isFlagged = Math.Abs(deviation) > 10;
+                            var deviationClass = isFlagged ? "text-danger fw-bold" : "text-success";
+                            var isDisbursed = status == "Disbursed";
+
+                            <tr>
+                                <td class="fw-bold">#@invoiceId</td>
+                                <td>@incidentTitle</td>
+                                <td>@contractorName</td>
+                                <td class="text-nowrap">M @originalQuoteAmount.ToString("F2")</td>
+                                <td class="text-nowrap fw-bold">M @totalAmountInvoice.ToString("F2")</td>
+                                <td>
+                                    <span class="@deviationClass">
+                                        @if (isFlagged)
+                                        {
+                                            <i class="bi bi-flag-fill me-1"></i>
+                                        }
+                                        @deviation.ToString("F1")%
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (isDisbursed)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle-fill"></i> Paid
+                                        </span>
+                                    }
+                                    else if (adminApproved)
+                                    {
+                                        <span class="badge bg-primary">
+                                            <i class="bi bi-check-circle"></i> Approved
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-clock-history"></i> Pending
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        @if (!isDisbursed)
+                                        {
+                                            <form method="post" action="/Admin/ApproveInvoice/@invoiceId" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-botho" title="Approve & Process Payment" onclick="return confirm('Approve this invoice and process payment? This action cannot be undone.')">
+                                                    <i class="bi bi-check2-circle"></i> Approve & Pay
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle-fill"></i> Paid
+                                            </span>
+                                        }
+                                        <button type="button" class="btn btn-outline-botho" title="View Details" onclick="showInvoiceModal(@invoiceId, '@incidentTitle.Replace("'", "\\'")', '@contractorName.Replace("'", "\\'")', @originalQuoteAmount, @totalAmountInvoice, '@deviation.ToString("F1")', '@status', @(isFlagged.ToString().ToLower()))">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Single Shared Modal -->
+<div class="modal fade" id="invoiceDetailModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-receipt"></i> Invoice Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-building"></i> Incident:</strong>
+                            <p id="modalIncident"></p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-person-badge"></i> Contractor:</strong>
+                            <p id="modalContractor"></p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-file-text"></i> Original Quote:</strong>
+                            <p class="fw-bold" id="modalOriginalQuote"></p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-cash-stack"></i> Final Amount:</strong>
+                            <p class="fw-bold" id="modalFinalAmount"></p>
+                        </div>
+                        <div class="mb-3">
+                            <strong><i class="bi bi-percent"></i> Deviation:</strong>
+                            <p class="fw-bold text-danger" id="modalDeviation"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-warning mt-3" id="modalWarning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Review Required:</strong> This invoice exceeds the acceptable 10% deviation threshold.
+                </div>
+                <div class="alert alert-info mt-2">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Status:</strong> <span id="modalStatus"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-botho" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .alert-botho {
+        background-color: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+        border-radius: 12px;
+    }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+        }
+
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function showInvoiceModal(id, incident, contractor, originalQuote, finalAmount, deviation, status, isFlagged) {
+            document.getElementById('modalIncident').innerText = incident;
+            document.getElementById('modalContractor').innerText = contractor;
+            document.getElementById('modalOriginalQuote').innerHTML = 'M ' + parseFloat(originalQuote).toFixed(2);
+            document.getElementById('modalFinalAmount').innerHTML = 'M ' + parseFloat(finalAmount).toFixed(2);
+            document.getElementById('modalDeviation').innerHTML = deviation + '%';
+            document.getElementById('modalStatus').innerText = status;
+
+            var warningDiv = document.getElementById('modalWarning');
+            if (isFlagged === true || isFlagged === 'true') {
+                warningDiv.style.display = 'block';
+                warningDiv.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <strong>Review Required:</strong> This invoice exceeds the acceptable 10% deviation threshold. <strong>This requires auditor review.</strong>';
+            } else {
+                warningDiv.style.display = 'none';
+            }
+
+            var myModal = new bootstrap.Modal(document.getElementById('invoiceDetailModal'));
+            myModal.show();
+        }
+    </script>
+}

@@ -1,0 +1,399 @@
+﻿@using System.Text.Json
+@model List<System.Text.Json.JsonElement>
+
+@{
+    ViewData["Title"] = "All Incidents";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-list-ul"></i> All Incidents
+    </h1>
+    <p class="text-muted">Complete list of all incidents in the system</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Search and Filter Section -->
+<div class="card card-botho mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> Filter Incidents
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search by title or location...">
+            </div>
+            <div class="col-md-3 mb-2">
+                <select id="statusFilter" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Reported">Reported</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Published">Published</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="InProgress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <input type="text" id="dateFrom" class="form-control" placeholder="From Date (YYYY-MM-DD)">
+            </div>
+            <div class="col-md-3 mb-2">
+                <input type="text" id="dateTo" class="form-control" placeholder="To Date (YYYY-MM-DD)">
+            </div>
+        </div>
+        <div class="row mt-2">
+            <div class="col-md-12">
+                <button class="btn btn-botho" onclick="applyFilters()">
+                    <i class="bi bi-search"></i> Apply Filters
+                </button>
+                <button class="btn btn-outline-botho" onclick="clearFilters()">
+                    <i class="bi bi-eraser"></i> Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-exclamation-triangle display-4" style="color: #dc3545;"></i>
+                <h3 class="mt-2" id="totalIncidents">@(Model?.Count ?? 0)</h3>
+                <p class="text-muted mb-0">Total Incidents</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-clock-history display-4" style="color: #ffc107;"></i>
+                <h3 class="mt-2" id="pendingIncidents">0</h3>
+                <p class="text-muted mb-0">Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-check-circle display-4" style="color: #28a745;"></i>
+                <h3 class="mt-2" id="completedIncidents">0</h3>
+                <p class="text-muted mb-0">Completed</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-people display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2" id="activeContractors">0</h3>
+                <p class="text-muted mb-0">Active Contractors</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Incident Table -->
+<div class="card card-botho">
+    <div class="card-header">
+        <i class="bi bi-building"></i> Incident Management
+        <span class="badge bg-botho-maroon float-end">@(Model?.Count ?? 0) Records</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="incidentsTable">
+                <thead>
+                    <tr style="background-color: #1A2C3D; color: white;">
+                        <th><i class="bi bi-hash"></i> ID</th>
+                        <th><i class="bi bi-file-text"></i> Title</th>
+                        <th><i class="bi bi-geo-alt"></i> Location</th>
+                        <th><i class="bi bi-person"></i> Reported By</th>
+                        <th><i class="bi bi-calendar3"></i> Reported Date</th>
+                        <th><i class="bi bi-tag"></i> Status</th>
+                        <th><i class="bi bi-person-badge"></i> Assigned To</th>
+                        <th><i class="bi bi-gear"></i> Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var incident in Model)
+                        {
+                            var status = incident.GetProperty("status").GetString();
+                            var statusClass = status switch
+                            {
+                                "Reported" => "bg-secondary",
+                                "Verified" => "bg-info",
+                                "Published" => "bg-primary",
+                                "Assigned" => "bg-warning",
+                                "InProgress" => "bg-info",
+                                "Completed" => "bg-success",
+                                "Closed" => "bg-dark",
+                                _ => "bg-secondary"
+                            };
+                            var statusIcon = status switch
+                            {
+                                "Reported" => "bi-megaphone",
+                                "Verified" => "bi-check2-circle",
+                                "Published" => "bi-globe",
+                                "Assigned" => "bi-person-plus",
+                                "InProgress" => "bi-play-circle",
+                                "Completed" => "bi-check-circle",
+                                "Closed" => "bi-archive",
+                                _ => "bi-record-circle"
+                            };
+                            
+                            // Safely get assigned contractor name
+                            string assignedName = "—";
+                            if (incident.TryGetProperty("assignedContractor", out var contractorProp) && 
+                                contractorProp.ValueKind != JsonValueKind.Null)
+                            {
+                                if (contractorProp.TryGetProperty("fullName", out var nameProp))
+                                {
+                                    assignedName = nameProp.GetString() ?? "—";
+                                }
+                            }
+                            
+                            // Safely get citizen name
+                            string citizenName = "Unknown";
+                            if (incident.TryGetProperty("citizen", out var citizenProp) && 
+                                citizenProp.ValueKind != JsonValueKind.Null)
+                            {
+                                if (citizenProp.TryGetProperty("fullName", out var nameProp))
+                                {
+                                    citizenName = nameProp.GetString() ?? "Unknown";
+                                }
+                            }
+
+                            <tr>
+                                <td class="fw-bold">#@incident.GetProperty("id").GetInt32()</td>
+                                <td>
+                                    <i class="bi bi-file-text me-1"></i>
+                                    @incident.GetProperty("title").GetString()
+                                 </td>
+                                <td>
+                                    <i class="bi bi-geo-alt me-1"></i>
+                                    @incident.GetProperty("location").GetString()
+                                 </td>
+                                <td>
+                                    <i class="bi bi-person me-1"></i>
+                                    @citizenName
+                                 </td>
+                                <td>
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    @incident.GetProperty("reportedAt").GetDateTime().ToString("yyyy-MM-dd")
+                                 </td>
+                                <td>
+                                    <span class="badge @statusClass">
+                                        <i class="@statusIcon me-1"></i>
+                                        @status
+                                    </span>
+                                 </td>
+                                <td>
+                                    @if (assignedName != "—")
+                                    {
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        @assignedName
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                 </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="/Incidents/Details/@incident.GetProperty("id").GetInt32()" class="btn btn-outline-botho" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (status == "Verified")
+                                        {
+                                            <form method="post" action="/Admin/PublishIncident/@incident.GetProperty("id").GetInt32()" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-botho" title="Publish">
+                                                    <i class="bi bi-globe"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        @if (status == "Published")
+                                        {
+                                            <a href="/Admin/ViewRanking/@incident.GetProperty("id").GetInt32()" class="btn btn-outline-botho" title="View Bids">
+                                                <i class="bi bi-bar-chart"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                 </td>
+                             </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="bi bi-inbox display-1 text-muted"></i>
+                                <p class="mt-3 text-muted">No incidents found</p>
+                             </td>
+                         </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+    .page-header h1 {
+        color: #1A2C3D;
+        font-weight: 700;
+        margin-bottom: 0;
+    }
+    .page-header i {
+        color: #8B1A2B;
+        margin-right: 8px;
+    }
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+    .card-botho:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+    }
+    .card-botho .card-header {
+        background-color: #8B1A2B;
+        color: white;
+        font-weight: 600;
+        border-bottom: none;
+        padding: 1rem;
+    }
+    .card-botho .card-header i {
+        margin-right: 8px;
+    }
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+    .btn-botho:hover {
+        background-color: #A6192E;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+    }
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+        font-weight: 500;
+    }
+    .btn-outline-botho:hover {
+        background-color: #8B1A2B;
+        color: white;
+        transform: translateY(-2px);
+    }
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Calculate incident statistics from server-side data
+        @if (Model != null && Model.Any())
+        {
+            var statuses = Model.Select(e => e.GetProperty("status").GetString()).ToList();
+            var totalIncidents = statuses.Count;
+            var pendingIncidents = statuses.Count(s => s != "Completed" && s != "Closed");
+            var completedIncidents = statuses.Count(s => s == "Completed" || s == "Closed");
+            
+            <text>
+            document.getElementById('totalIncidents').innerText = @totalIncidents;
+            document.getElementById('pendingIncidents').innerText = @pendingIncidents;
+            document.getElementById('completedIncidents').innerText = @completedIncidents;
+            </text>
+        }
+        
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const rows = document.querySelectorAll('#incidentsTable tbody tr');
+            
+            rows.forEach(row => {
+                const titleCell = row.cells[1]?.innerText.toLowerCase() || '';
+                const locationCell = row.cells[2]?.innerText.toLowerCase() || '';
+                const statusCell = row.cells[5]?.innerText || '';
+                const dateCell = row.cells[4]?.innerText || '';
+                
+                const matchesSearch = searchTerm === '' || titleCell.includes(searchTerm) || locationCell.includes(searchTerm);
+                const matchesStatus = statusFilter === '' || statusCell.includes(statusFilter);
+                
+                let matchesDate = true;
+                if (dateFrom && dateCell) {
+                    const rowDate = new Date(dateCell);
+                    const fromDate = new Date(dateFrom);
+                    if (rowDate < fromDate) matchesDate = false;
+                }
+                if (dateTo && dateCell) {
+                    const rowDate = new Date(dateCell);
+                    const toDate = new Date(dateTo);
+                    if (rowDate > toDate) matchesDate = false;
+                }
+                
+                row.style.display = matchesSearch && matchesStatus && matchesDate ? '' : 'none';
+            });
+        }
+        
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            const rows = document.querySelectorAll('#incidentsTable tbody tr');
+            rows.forEach(row => row.style.display = '');
+        }
+        
+        document.getElementById('activeContractors').innerText = @(Model?.Select(e => {
+            try { 
+                return e.TryGetProperty("assignedContractor", out var c) && c.ValueKind != JsonValueKind.Null 
+                    ? c.GetProperty("fullName").GetString() : null; 
+            } 
+            catch { return null; }
+        }).Where(n => n != null).Distinct().Count() ?? 0);
+    </script>
+}

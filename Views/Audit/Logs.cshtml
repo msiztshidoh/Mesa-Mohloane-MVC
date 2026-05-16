@@ -1,0 +1,393 @@
+﻿@using System.Text.Json
+@model List<_2230673Mesa_Mohloane_MVC.Models.AuditLog>
+
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-journal-text"></i> System Audit Logs
+    </h1>
+    <p class="text-muted">Complete history of all system actions for transparency and accountability</p>
+</div>
+
+<!-- Search and Filter Section -->
+@if (Model != null && Model.Any())
+{
+    <div class="card card-botho mb-4">
+        <div class="card-header">
+            <i class="bi bi-funnel"></i> Filter Logs
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search by action or details...">
+                </div>
+                <div class="col-md-5">
+                    <select id="actionFilter" class="form-select">
+                        <option value="">All Actions</option>
+                        <option value="Incident Reported">Incident Reported</option>
+                        <option value="Incident Verified">Incident Verified</option>
+                        <option value="Incident Published">Incident Published</option>
+                        <option value="Contractor Assigned">Contractor Assigned</option>
+                        <option value="Work Started">Work Started</option>
+                        <option value="Work Completed">Work Completed</option>
+                        <option value="Tender Submitted">Tender Submitted</option>
+                        <option value="Tender Approved">Tender Approved</option>
+                        <option value="Invoice Submitted">Invoice Submitted</option>
+                        <option value="Invoice Admin Approved">Invoice Admin Approved</option>
+                        <option value="Citizen Acknowledged">Citizen Acknowledged</option>
+                        <option value="Payment Disbursed">Payment Disbursed</option>
+                        <option value="Deviation Flagged">Deviation Flagged</option>
+                        <option value="Rating Submitted">Rating Submitted</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-botho w-100" onclick="clearFilters()">
+                        <i class="bi bi-eraser"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-journal-text display-4" style="color: #8B1A2B;"></i>
+                <h3 class="mt-2">@(Model?.Count ?? 0)</h3>
+                <p class="text-muted mb-0">Total Logs</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-person-check display-4" style="color: #28a745;"></i>
+                <h3 class="mt-2">@(Model?.Count(l => l.PerformedBy == "Admin" || l.PerformedBy == "System") ?? 0)</h3>
+                <p class="text-muted mb-0">Admin Actions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-person-badge display-4" style="color: #ffc107;"></i>
+                <h3 class="mt-2">@(Model?.Count(l => l.PerformedBy.Contains("Contractor")) ?? 0)</h3>
+                <p class="text-muted mb-0">Contractor Actions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-botho text-center">
+            <div class="card-body">
+                <i class="bi bi-person display-4" style="color: #17a2b8;"></i>
+                <h3 class="mt-2">@(Model?.Count(l => l.PerformedBy.Contains("Citizen")) ?? 0)</h3>
+                <p class="text-muted mb-0">Citizen Actions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Audit Logs Table -->
+<div class="card card-botho">
+    <div class="card-header">
+        <i class="bi bi-clock-history"></i> Activity Log
+        <span class="badge bg-botho-maroon float-end">@(Model?.Count ?? 0) Records</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="auditLogsTable">
+                <thead>
+                    <tr style="background-color: #1A2C3D; color: white;">
+                        <th style="width: 15%"><i class="bi bi-calendar3"></i> Timestamp</th>
+                        <th style="width: 12%"><i class="bi bi-tag"></i> Action</th>
+                        <th style="width: 15%"><i class="bi bi-person"></i> Performed By</th>
+                        <th style="width: 10%"><i class="bi bi-receipt"></i> Incident ID</th>
+                        <th style="width: 38%"><i class="bi bi-file-text"></i> Details</th>
+                        <th style="width: 10%"><i class="bi bi-eye"></i> Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var log in Model)
+                        {
+                            var action = log.Action;
+                            var badgeClass = action switch
+                            {
+                                "Incident Reported" => "bg-primary",
+                                "Incident Verified" => "bg-info",
+                                "Incident Published" => "bg-success",
+                                "Contractor Assigned" => "bg-warning",
+                                "Work Started" => "bg-info",
+                                "Work Completed" => "bg-success",
+                                "Tender Submitted" => "bg-secondary",
+                                "Tender Approved" => "bg-success",
+                                "Invoice Submitted" => "bg-primary",
+                                "Invoice Admin Approved" => "bg-success",
+                                "Citizen Acknowledged" => "bg-info",
+                                "Payment Disbursed" => "bg-success",
+                                "Deviation Flagged" => "bg-danger",
+                                "Rating Submitted" => "bg-warning",
+                                _ => "bg-secondary"
+                            };
+
+                            <tr>
+                                <td class="text-nowrap">
+                                    <i class="bi bi-clock me-1"></i>
+                                    @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")
+                                </td>
+                                <td>
+                                    <span class="badge @badgeClass" style="font-size: 0.75rem;">
+                                        <i class="bi @(action.Contains("Reported") ? "bi-megaphone" :
+                                                                                                  action.Contains("Verified") ? "bi-check2-circle" :
+                                                                                                  action.Contains("Published") ? "bi-globe" :
+                                                                                                  action.Contains("Assigned") ? "bi-person-plus" :
+                                                                                                  action.Contains("Started") ? "bi-play" :
+                                                                                                  action.Contains("Completed") ? "bi-check-circle" :
+                                                                                                  action.Contains("Submitted") ? "bi-send" :
+                                                                                                  action.Contains("Approved") ? "bi-check-lg" :
+                                                                                                  action.Contains("Acknowledged") ? "bi-chat" :
+                                                                                                  action.Contains("Disbursed") ? "bi-cash" :
+                                                                                                  action.Contains("Flagged") ? "bi-flag" :
+                                                                                                  action.Contains("Rating") ? "bi-star" : "bi-record-circle") me-1"></i>
+                                @action
+                            </span>
+                        </td>
+                        <td>
+                            <i class="bi bi-person-badge me-1"></i>
+                            @log.PerformedBy
+                        </td>
+                        <td class="text-center">
+                            @if (log.IncidentId.HasValue && log.IncidentId.Value > 0)
+                                    {
+                                        <a href="/Incidents/Details/@log.IncidentId" class="btn btn-sm btn-outline-info" title="View Incident">
+                                            <i class="bi bi-link-45deg"></i> #@log.IncidentId
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <span class="text-truncate" style="max-width: 250px;" title="@log.Details">
+                                            @log.Details
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-botho"
+                                            onclick="showLogDetails('@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")',
+                                                                           '@action.Replace("'", "\\'")',
+                                                                           '@log.PerformedBy.Replace("'", "\\'")',
+                                                                           '@(log.IncidentId ?? 0)',
+                                                                           '@log.Details.Replace("'", "\\'")')">
+                                        <i class="bi bi-eye"></i> View
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <i class="bi bi-inbox display-1 text-muted"></i>
+                                <p class="mt-3 text-muted">No audit logs found</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="logDetailModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #8B1A2B; color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-journal-text"></i> Log Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong><i class="bi bi-calendar3"></i> Timestamp:</strong>
+                    <p class="mb-0" id="modalTimestamp"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-tag"></i> Action:</strong>
+                    <p class="mb-0" id="modalAction"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-person"></i> Performed By:</strong>
+                    <p class="mb-0" id="modalPerformedBy"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-receipt"></i> Incident ID:</strong>
+                    <p class="mb-0" id="modalIncidentId"></p>
+                </div>
+                <div class="mb-3">
+                    <strong><i class="bi bi-file-text"></i> Details:</strong>
+                    <div class="border rounded p-3 mt-2" style="background-color: #f8f9fa; white-space: pre-wrap;" id="modalDetails">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-botho" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .page-header h1 {
+            color: #1A2C3D;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .page-header i {
+            color: #8B1A2B;
+            margin-right: 8px;
+        }
+
+    .card-botho {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        border-bottom: 4px solid #8B1A2B;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+        .card-botho:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+
+        .card-botho .card-header {
+            background-color: #8B1A2B;
+            color: white;
+            font-weight: 600;
+            border-bottom: none;
+            padding: 1rem;
+        }
+
+            .card-botho .card-header i {
+                margin-right: 8px;
+            }
+
+    .btn-botho {
+        background-color: #8B1A2B;
+        color: white;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+        .btn-botho:hover {
+            background-color: #A6192E;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139,26,43,0.3);
+        }
+
+    .btn-outline-botho {
+        border: 2px solid #8B1A2B;
+        color: #8B1A2B;
+        background: transparent;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+
+        .btn-outline-botho:hover {
+            background-color: #8B1A2B;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .table th {
+        font-weight: 600;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .bg-botho-maroon {
+        background-color: #8B1A2B !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Showing Modal With Log Details
+        function showLogDetails(timestamp, action, performedBy, incidentId, details) {
+            document.getElementById('modalTimestamp').innerText = timestamp;
+            document.getElementById('modalAction').innerText = action;
+            document.getElementById('modalPerformedBy').innerText = performedBy;
+            document.getElementById('modalIncidentId').innerText = incidentId;
+            document.getElementById('modalDetails').innerHTML = details;
+
+            // Show the modal
+            var myModal = new bootstrap.Modal(document.getElementById('logDetailModal'));
+            myModal.show();
+        }
+
+        // Filter table functionality
+        function filterTable() {
+            const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            const actionFilter = document.getElementById('actionFilter')?.value || '';
+            const rows = document.querySelectorAll('#auditLogsTable tbody tr');
+
+            rows.forEach(row => {
+                const actionCell = row.cells[1]?.innerText.toLowerCase() || '';
+                const detailsCell = row.cells[4]?.innerText.toLowerCase() || '';
+
+                const matchesSearch = searchTerm === '' || actionCell.includes(searchTerm) || detailsCell.includes(searchTerm);
+                const matchesAction = actionFilter === '' || actionCell.includes(actionFilter.toLowerCase());
+
+                row.style.display = matchesSearch && matchesAction ? '' : 'none';
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('actionFilter').value = '';
+            filterTable();
+        }
+
+        const searchInput = document.getElementById('searchInput');
+        const actionFilter = document.getElementById('actionFilter');
+        if (searchInput) searchInput.addEventListener('keyup', filterTable);
+        if (actionFilter) actionFilter.addEventListener('change', filterTable);
+    </script>
+}

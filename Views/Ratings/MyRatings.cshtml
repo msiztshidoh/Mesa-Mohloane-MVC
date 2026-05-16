@@ -1,0 +1,211 @@
+﻿@using _2230673Mesa_Mohloane_MVC.Models
+@model List<RatingDisplay>
+
+@{
+    ViewData["Title"] = "My Ratings";
+
+    // Strong typing to avoid RuntimeBinderException
+    double averageRating = ViewBag.AverageRating != null
+        ? Convert.ToDouble(ViewBag.AverageRating)
+        : 0.0;
+
+    int totalRatings = ViewBag.TotalRatings != null
+        ? Convert.ToInt32(ViewBag.TotalRatings)
+        : 0;
+
+    string contractorName = ViewBag.ContractorName ?? "You";
+
+    int fullStars = (int)Math.Floor(averageRating);
+    bool hasHalfStar = (averageRating - fullStars) >= 0.5;
+}
+
+<div class="page-header">
+    <h1>
+        <i class="bi bi-star-fill"></i> My Contractor Ratings
+    </h1>
+    <p class="text-muted">See what citizens are saying about your work</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Rating Summary -->
+<div class="card card-botho mb-4">
+    <div class="card-body text-center py-4">
+        <h3 class="mb-3">@contractorName</h3>
+
+        <!-- ⭐ Stars -->
+        <div class="display-4 mb-2">
+            @for (int i = 1; i <= 5; i++)
+            {
+                if (i <= fullStars)
+                {
+                    <i class="bi bi-star-fill text-warning"></i>
+                }
+                else if (i == fullStars + 1 && hasHalfStar)
+                {
+                    <i class="bi bi-star-half text-warning"></i>
+                }
+                else
+                {
+                    <i class="bi bi-star text-warning"></i>
+                }
+            }
+        </div>
+
+        <!-- Rating Value -->
+        <div class="mt-2">
+            <span class="fs-1 fw-bold text-dark">@averageRating.ToString("F1")</span>
+            <span class="text-muted">/ 5.0</span>
+        </div>
+
+        <p class="text-muted mt-2 mb-0">
+            <i class="bi bi-people"></i>
+            Based on @totalRatings review@(totalRatings != 1 ? "s" : "")
+        </p>
+    </div>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert-botho text-center p-5">
+        <i class="bi bi-star display-1 text-muted"></i>
+        <h4 class="mt-3">No Ratings Yet</h4>
+        <p class="mb-0">You haven't received any ratings yet.</p>
+        <p class="text-muted">Complete work to start receiving ratings!</p>
+    </div>
+}
+else
+{
+    <!-- Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-star-fill display-4" style="color:#ffc107;"></i>
+                    <h3 class="mt-2">@Model.Count</h3>
+                    <p class="text-muted mb-0">Total Ratings</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-graph-up display-4" style="color:#8B1A2B;"></i>
+                    <h3 class="mt-2">@(Model.Any() ? Model.Average(r => r.Stars).ToString("F1") : "0")</h3>
+                    <p class="text-muted mb-0">Average Score</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card card-botho text-center">
+                <div class="card-body">
+                    <i class="bi bi-trophy display-4" style="color:#28a745;"></i>
+                    <h3 class="mt-2">@Model.Count(r => r.Stars == 5)</h3>
+                    <p class="text-muted mb-0">5-Star Reviews</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reviews -->
+    <div class="card card-botho">
+        <div class="card-header">
+            <i class="bi bi-chat-text"></i> Customer Reviews
+            <span class="badge bg-botho-maroon float-end">
+                @Model.Count Review@(Model.Count != 1 ? "s" : "")
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                @foreach (var rating in Model)
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="review-card">
+                            <div class="review-header d-flex justify-content-between">
+                                <div>
+                                    <i class="bi bi-person-circle me-1" style="color:#8B1A2B;"></i>
+                                    <strong>Citizen Review</strong>
+                                </div>
+                                <small class="text-muted">
+                                    @rating.RatedAt.ToString("MMM dd, yyyy")
+                                </small>
+                            </div>
+
+                            <div class="review-body">
+                                <p><strong>@rating.IncidentTitle</strong></p>
+
+                                <div class="mb-2">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= rating.Stars)
+                                        {
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star text-muted"></i>
+                                        }
+                                    }
+                                    <span class="ms-2 fw-bold">@rating.Stars/5</span>
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(rating.Comment))
+                                {
+                                    <p class="bg-light p-2 rounded">"@rating.Comment"</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .page-header {
+        border-bottom: 3px solid #8B1A2B;
+        margin-bottom: 20px;
+    }
+
+    .card-botho {
+        border-radius: 12px;
+        border-bottom: 4px solid #8B1A2B;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .alert-botho {
+        background: #f9f5f2;
+        border-left: 5px solid #8B1A2B;
+    }
+
+    .review-card {
+        border: 1px solid #ddd;
+        padding: 15px;
+        border-radius: 10px;
+        transition: 0.2s;
+    }
+
+        .review-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+</style>
